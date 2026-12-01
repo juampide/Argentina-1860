@@ -1,0 +1,3 @@
+Horse.fbx: "Ultimate Animated Animal Pack" de Quaternius (julio de 2021), https://quaternius.com/packs/ultimateanimatedanimals.html
+Licencia: CC0 (dominio público) según la página del pack; el License.txt de la carpeta de descarga no se leyó todavía (pendiente de confirmar).
+Descargado el 1/12/2026 desde la carpeta de Google Drive que enlaza esa página. Los otros 11 animales del pack no se incluyen.
