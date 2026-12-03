@@ -42,10 +42,15 @@ def _cinta(nombre, puntos_xz, arbol, ancho, grosor, mat, despeje=0.006):
     return ob
 
 
-def vestir(cuerpo, loc, centro_cab):
+def vestir(cuerpo, loc, centro_cab, variante="oficial", tinte=(1.0, 1.0, 1.0), sombrero=True):
+    """variante: "oficial" (hombreras, insignias, kepí con cinta dorada) o "soldado" (tropa: lisa, kepí con cinta roja). tinte multiplica el color de la lana."""
+    jefe = variante == "jefe"                 # coronel o comandante: levita larga cruzada, hombreras grandes, faja y kepí alto
+    suboficial = variante == "suboficial"     # sargento o cabo: tropa con galones en las mangas
+    oficial = variante in ("oficial", "jefe")
     previos = set(bpy.data.objects)
-    azul = ropa.tela("lana_azul", (0.075, 0.125, 0.235), rugosidad=0.92, mugre=0.55, escala_trama=380)
-    azul_p = ropa.tela("pantalon_azul", (0.100, 0.155, 0.280), rugosidad=0.92, mugre=0.6, desgaste_abajo=0.55, z_base=0.05, z_alto=0.75)
+    t = tinte
+    azul = ropa.tela("lana_azul", (0.075 * t[0], 0.125 * t[1], 0.235 * t[2]), rugosidad=0.92, mugre=0.55, escala_trama=380)
+    azul_p = ropa.tela("pantalon_azul", (0.100 * t[0], 0.155 * t[1], 0.280 * t[2]), rugosidad=0.92, mugre=0.6, desgaste_abajo=0.55, z_base=0.05, z_alto=0.75)
     negro = ropa.tela("pano_negro", (0.020, 0.021, 0.028), rugosidad=0.9, mugre=0.35, fuerza_trama=0.5)
     rojo = ropa.tela("vivo_rojo", (0.30, 0.040, 0.035), rugosidad=0.9, mugre=0.35)
     marron = ropa.cuero("cuero_marron", color=(0.20, 0.100, 0.045), rugosidad=0.5)
@@ -65,7 +70,7 @@ def vestir(cuerpo, loc, centro_cab):
 
     # ---------- pantalón: dos tubos rectos y sueltos que caen sobre el zapato, con quiebres en rodilla y tobillo ----------
     def anillos_pierna(s):
-        zs = [0.99, 0.90, 0.78, 0.66, 0.54, 0.46, 0.36, 0.26, 0.17, 0.105]
+        zs = [0.99, 0.90, 0.78, 0.66, 0.54, 0.46, 0.36, 0.26, 0.17, 0.105] if not jefe else [0.70, 0.62, 0.54, 0.46, 0.36, 0.26, 0.17, 0.105]
         out = []
         tobillo = medir(0.30, s, 0.0, 0.215, margen=0.015)
         for z in zs:
@@ -82,7 +87,7 @@ def vestir(cuerpo, loc, centro_cab):
         _ropa_tubo("pierna", anillos_pierna(s), azul_p, lados=44, grosor=0.006)
 
     cad = []
-    for z in (0.74, 0.80, 0.86, 0.92):
+    for z in ((0.74, 0.80, 0.86, 0.92) if not jefe else ()):
         m = medir(z, 0, 0.0, 0.215 if z < 0.86 else 0.170, margen=0.020)
         if m: cad.append(((m[0], m[1], z), m[2], m[3], 0.0, (0.03, 5, z * 20.0)))
     if cad:
@@ -109,6 +114,8 @@ def vestir(cuerpo, loc, centro_cab):
     perfil_torso = ((0.855, 0.168, 0.120, 0.000, 0.100, 9), (0.930, 0.150, 0.108, 0.000, 0.070, 8), (1.000, 0.130, 0.098, 0.000, 0.090, 10),
                     (1.080, 0.132, 0.098, -0.002, 0.040, 6), (1.170, 0.146, 0.102, -0.003, 0.030, 5), (1.260, 0.156, 0.104, -0.003, 0.025, 5),
                     (1.330, 0.162, 0.100, -0.002, 0.022, 5))
+    if jefe:
+        perfil_torso = ((0.60, 0.236, 0.170, 0.0, 0.050, 7), (0.68, 0.216, 0.156, 0.0, 0.045, 7), (0.76, 0.198, 0.144, 0.0, 0.040, 7)) + perfil_torso
     for z, rx, ry, cy, extra, nl in perfil_torso:
         m = medir(z, 0, 0.0, 0.185 if z < 1.28 else 0.215, margen=0.010)       # el cuerpo real: la ropa solo lo sigue si no cabe
         if m is not None:
@@ -145,25 +152,36 @@ def vestir(cuerpo, loc, centro_cab):
         for k in range(3):
             esfera("boton_puno", (cx + s * (rx + 0.002) * 0.55, cy - ry * 0.86, zc + 0.002 + k * 0.018), (0.0050, 0.0030, 0.0050), oro, seg=12, anillos=6)
 
+    if suboficial:
+        for s_ in (-1, 1):
+            for k in range(3):          # tres galones en V sobre la manga
+                for lado_v in (-1, 1):
+                    bpy.ops.mesh.primitive_cube_add(size=1)
+                    g = bpy.context.active_object
+                    g.name = "galon"; g.scale = (0.004, 0.034, 0.007)
+                    g.location = (s_ * (0.215 + 0.052), -0.004 + lado_v * 0.018, 1.255 - k * 0.020)
+                    g.rotation_euler = (lado_v * 0.55, 0, 0)
+                    g.data.materials.append(oro)
     # cuello oscuro con vivo rojo y insignia
     _ropa_tubo("cuello", [((0, 0.002, 1.450), 0.064, 0.062), ((0, 0.002, 1.478), 0.060, 0.058), ((0, 0.003, 1.500), 0.058, 0.056)], negro, lados=24, grosor=0.005)
     _ropa_tubo("cuello_vivo", [((0, 0.002, 1.498), 0.0605, 0.0585), ((0, 0.003, 1.504), 0.0600, 0.0580)], rojo, lados=24, grosor=0.004)
-    for s in (-1, 1):
+    for s in ((-1, 1) if oficial else ()):
         esfera("insignia", (s * 0.040, -0.052, 1.468), (0.0095, 0.0035, 0.0095), oro, seg=14, anillos=8)
 
     # botones y hombreras
     for k in range(7):
         z = 1.385 - k * 0.0625
-        hit = arbol.ray_cast(Vector((0.0, -0.7, z)), Vector((0, 1, 0)))
-        if hit[0] is not None:
-            esfera("boton", hit[0] + hit[1] * 0.004, (0.0085, 0.0045, 0.0085), oro, seg=14, anillos=8)
-    for s in (-1, 1):
+        for dx in ((0.0,) if not jefe else (-0.045, 0.045)):
+            hit = arbol.ray_cast(Vector((dx, -0.7, z)), Vector((0, 1, 0)))
+            if hit[0] is not None:
+                esfera("boton", hit[0] + hit[1] * 0.004, (0.0085, 0.0045, 0.0085), oro, seg=14, anillos=8)
+    for s in ((-1, 1) if oficial else ()):
         hit = arbol.ray_cast(Vector((s * 0.150, 0.0, 1.8)), Vector((0, 0, -1)))
         if hit[0] is not None:
             p = hit[0] + hit[1] * 0.006
             bpy.ops.mesh.primitive_cube_add(size=1)
             h = bpy.context.active_object
-            h.name = "hombrera"; h.scale = (0.052, 0.078, 0.008); h.location = p; h.rotation_euler = (0, s * 0.42, 0)
+            h.name = "hombrera"; h.scale = ((0.052, 0.078, 0.008) if not jefe else (0.068, 0.105, 0.010)); h.location = p; h.rotation_euler = (0, s * 0.42, 0)
             h.data.materials.append(oro)
             bev = h.modifiers.new("b", 'BEVEL'); bev.width = 0.003; bev.segments = 2
 
@@ -190,19 +208,30 @@ def vestir(cuerpo, loc, centro_cab):
         bev = c.modifiers.new("b", 'BEVEL'); bev.width = 0.006; bev.segments = 3
         esfera("boton_cartuchera", hit[0] + hit[1] * 0.0385 + Vector((0, 0, 0.012)), (0.0065, 0.0035, 0.0065), oro, seg=12, anillos=6)
 
+    if jefe:
+        zf = 1.0
+        ring = min(torso, key=lambda r: abs(r[0][2] - zf))
+        _ropa_tubo("faja", [((ring[0][0], ring[0][1], zf - 0.050), ring[1] + 0.022, ring[2] + 0.022), ((ring[0][0], ring[0][1], zf + 0.050), ring[1] + 0.022, ring[2] + 0.022, 0.0, (0.02, 6, 1.0))], rojo, lados=48, grosor=0.010)
     # ---------- kepí ----------
     z0 = loc.z + 0.046      # más bajo: la frente quedaba enorme
     cyh = centro_cab.y
-    kepi = _ropa_tubo("kepi", [((0, cyh, z0), 0.101, 0.110), ((0, cyh, z0 + 0.020), 0.101, 0.110), ((0, cyh, z0 + 0.075), 0.099, 0.108), ((0, cyh, z0 + 0.102), 0.103, 0.112)],
+    kepi = _ropa_tubo("kepi", [((0, cyh, z0), 0.101, 0.110), ((0, cyh, z0 + 0.020), 0.101, 0.110), ((0, cyh, z0 + 0.075), 0.099, 0.108), ((0, cyh, z0 + (0.102 if not jefe else 0.135)), 0.103, 0.112)],
                       azul, lados=32, grosor=0.004, cerrar_arriba=True)
     cinta = loft("kepi_cinta", [((0, cyh, z0 + 0.002), 0.1080, 0.1170), ((0, cyh, z0 + 0.024), 0.1080, 0.1170)], oro, lados=32, subdiv=0, cerrar_arriba=False, cerrar_abajo=False)
+    if not oficial:
+        bpy.data.objects.remove(cinta, do_unlink=True); cinta = None          # la tropa no lleva cinta dorada
     visera = esfera("kepi_visera", (0, cyh - 0.113, z0 + 0.004), (0.082, 0.052, 0.004), zapato_m, seg=24, anillos=8, rot=(0.20, 0, 0))
-    escudo = esfera("kepi_escudo", (0, cyh - 0.1105, z0 + 0.052), (0.014, 0.004, 0.014), oro, seg=14, anillos=8)
+    escudo = esfera("kepi_escudo", (0, cyh - 0.1105, z0 + 0.052), (0.014 if oficial else 0.009, 0.004, 0.014 if oficial else 0.009), oro, seg=14, anillos=8)
+    if not sombrero:       # sin kepí (visto desde arriba, el sombrero tapa la cara y cuesta reconocer a la gente: lo usan pocos)
+        for o in (kepi, cinta, visera, escudo):
+            if o is not None: bpy.data.objects.remove(o, do_unlink=True)
+        kepi = cinta = visera = escudo = None
     # el kepí se usa ladeado hacia adelante: la visera cae sobre la frente
     from mathutils import Matrix
     pivote = Vector((0, cyh, z0 + 0.03))
     giro = Matrix.Translation(pivote) @ Matrix.Rotation(0.15, 4, 'X') @ Matrix.Translation(-pivote)
     for pieza in (kepi, cinta, visera, escudo):
+        if pieza is None: continue
         pieza.matrix_basis = giro @ pieza.matrix_basis      # matrix_world de un objeto recién creado todavía no está actualizada
 
     return list(set(bpy.data.objects) - previos)

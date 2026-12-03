@@ -40,3 +40,7 @@ sysinfo.txt
 # Prototipo web (referencia)
 node_modules/
 dist/
+
+# Python (scripts de Blender)
+__pycache__/
+*.pyc

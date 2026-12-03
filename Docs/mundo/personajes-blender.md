@@ -44,3 +44,25 @@ Al terminar de hablar, Obregón "se recuesta en el aire como si se fuera a caer"
 2. La posición de la cadera (curva de Hips) no cierra el ciclo o difiere de la del reposo, y al pasar a Reposo se nota el salto.
 3. Mezcla de pesos en `AplicarClips` (suma distinta de 1 cuando entra o sale un clip).
 Ideas: recortar el clip a un tramo estable en bucle (sin el final inclinado), quitar la rotación de la cadera en el eje de inclinación, o usar un clip de gestos más corto del Gestures Pack Basic. Probar en Blender mirando frame a frame antes de volver a Unity.
+
+## Fábrica de personajes (2/12/2026)
+`Arte/blender/fabrica.py` arma personajes masculinos con el mismo esqueleto de 51 huesos que Obregón, a partir de un preset: edad (cara), contextura, piel, pelo, bigote y uniforme. Todas las animaciones sirven sin repasar. Presets de la primera tanda (tropa del fortín): `SoldadoRaso1`, `SoldadoRaso2`, `SoldadoVeterano`, `Sargento` (uniforme de tropa: sin hombreras ni cinta dorada en el kepí). Uso: `blender -b human-base-meshes/bundle.blend -P Arte/blender/fabrica.py -- <preset> --exportar --hornear`. Salida: `Assets/Modelos/Personajes/<preset>.fbx` y texturas en `Assets/Resources/Personajes/`.
+Límites: la contextura solo va de 1,0 a 1,15 (por debajo, la ropa y el pantalón no encajan); las caras comparten la misma base y se diferencian por edad, pelo y bigote. Cada modelo tiene unos 115.000 polígonos: falta una versión liviana para multitudes.
+Pendiente de la fábrica: mujeres (la base femenina está en el paquete), vestimenta civil (camisa, poncho, sombrero, vestido, miriñaque, sotana, quillango), variación de la forma de la cabeza, versión liviana.
+**Búsqueda previa (2/12/2026):** ropa histórica del siglo XIX con licencia libre no existe en lo que revisé (MakeHuman tiene base CC0 pero no ropa de época; lo demás en CGTrader y TurboSquid es de pago o sin CC0), por eso se modela a mano con el método de Obregón.
+
+### Segunda tanda de la fábrica (2/12/2026): civiles y uniformes por grado
+- **Civiles** (`Arte/blender/civil.py`): `peon` (camisa, bombacha, faja, pañuelo, sombrero de ala; poncho opcional), `levita` (urbano: levita corta, corbata, galera), `sotana` (cura). Presets: `Peon1`, `PeonPoncho`, `Levita1`, `Cura`.
+- **Uniformes por grado** (`uniforme2.py`, parámetro `variante`): `soldado` (tropa lisa), `suboficial` (tropa con tres galones dorados en las mangas), `oficial` (kepí con cinta dorada, hombreras, insignias; el de Obregón), `jefe` (levita larga cruzada con doble fila de botones, hombreras grandes, faja roja, kepí alto). Presets: `Cabo`, `Capitan`, `Coronel`.
+- El exportador (`exportar_unity.py`) conoce los grupos nuevos (poncho, faja, sombrero, galera, sotana, galón...). El color de cada grupo se cambia por personaje con `colores_grupos` en el preset.
+- Pendiente: mujeres y miriñaque, quillango (indígena), pregonero, caballería (dragones, blandengues), guardia nacional, versiones livianas, y repasar el aspecto de los dobladillos (la levita larga del coronel deja ver el pantalón por una abertura en el frente).
+- Para ver el elenco junto en Unity: Ctrl+F8 en Play pone a todos los personajes de la fábrica en fila delante de la cámara.
+- **Animaciones de esgrima:** Juan nota que se parecen a un juego de rol tipo anime (por el pack de espada y escudo de Mixamo); se buscarán otras más sobrias, de esgrima de sable, para reemplazarlas.
+
+### Caminar y Correr (receta vigente)
+Variables de entorno de `retarget_mixamo.py` (clips de Mixamo `walking.fbx` y `standard run.fbx`, carpeta `D:/Unity/Descargas/mixamo/locomotion`):
+`CIERRE_ROT=1 K_BUCLE=0 DETREND=1 CENTRAR=1 ABRIR=6 ABRIR2=1 PIE_DENTRO=7` + `ERGUIR=8` (Caminar) o `ERGUIR=26 ESCALA=0.451` (Correr; levanta el tronco hacia atrás), con `CORTE=1,32` para Caminar y `CORTE=1,23` para Correr (son ciclos completos: usar el rango entero; un recorte parcial hace que una pierna se mueva más que la otra).
+- `CIERRE_ROT` reparte el desajuste entre último y primer cuadro por todo el ciclo; `DETREND` quita el avance de la cadera; `CENTRAR` centra la cadera y la sube/baja para que el pie más bajo pise en el nivel de reposo (si no, el personaje se hunde en el piso).
+- `ABRIR`/`ABRIR2` abren muslo/pantorrilla y `PIE_DENTRO` gira los pies hacia adelante: Mixamo camina con las piernas verticales y el cuerpo de la fábrica nace con ellas abiertas, y sin esto quedan rodillas juntas y pies hacia afuera.
+- Reposo: `ERGUIR=9` con `idle.fbx`; Hablar: `Talking.fbx` sin variables (la fuente `hablar.fbx` ya trae huesos de Obregón, no sirve para este script).
+- Error corregido (2026-12-02): `retarget_mixamo.py` calculaba cada hueso contra la pose VIEJA de su padre, y los primeros 3-4 cuadros de cada clip salían con la cabeza y los brazos girando 100-190°. Ahora actualiza la escena hueso a hueso (`SIN_ACTUALIZAR=1` vuelve al comportamiento viejo). Pendiente: regenerar con el arreglo los clips de esgrima (`Obregon_Esgrima*.fbx`), cuya fuente está en `D:/Unity/Descargas/mixamo/espada`.

@@ -111,6 +111,15 @@ def piel_obregon(loc, base=(0.58, 0.38, 0.28)):
     coord = n.new("ShaderNodeTexCoord")
     obj = coord.outputs["Object"]
     cy, cz = loc.y, loc.z
+    b = base
+    # los tonos de las zonas (mejillas, ojeras, labios...) salen del color base, para que sirvan para cualquier piel, clara u oscura
+    t_claro = tuple(min(1.0, c * 1.28 + 0.02) for c in b)
+    t_rojo = (min(1.0, b[0] * 1.30 + 0.08), b[1] * 0.85, b[2] * 0.85)
+    t_ojeras = (b[0] * 0.72, b[1] * 0.70, b[2] * 0.76)
+    t_parpado = (b[0] * 0.78, b[1] * 0.83, b[2] * 0.92)
+    t_sombra = (b[0] * 0.52, b[1] * 0.62, b[2] * 0.70)
+    t_labios = (b[0] * 0.95, b[1] * 0.62, b[2] * 0.72)
+    t_pecas = (b[0] * 0.66, b[1] * 0.60, b[2] * 0.60)
     # color base con variación suave de tono
     rb = n.new("ShaderNodeRGB")
     rb.outputs[0].default_value = (base[0], base[1], base[2], 1)
@@ -119,7 +128,7 @@ def piel_obregon(loc, base=(0.58, 0.38, 0.28)):
     ruido.inputs["Detail"].default_value = 5
     claro = n.new("ShaderNodeMix")
     claro.data_type = 'RGBA'
-    claro.inputs[7].default_value = (0.74, 0.52, 0.40, 1)
+    claro.inputs[7].default_value = (t_claro[0], t_claro[1], t_claro[2], 1)
     l.new(rb.outputs[0], claro.inputs[6])
     mulc = n.new("ShaderNodeMath")
     mulc.operation = 'MULTIPLY'
@@ -127,15 +136,15 @@ def piel_obregon(loc, base=(0.58, 0.38, 0.28)):
     l.new(ruido.outputs["Fac"], mulc.inputs[0])
     l.new(mulc.outputs[0], claro.inputs[0])
     col = claro.outputs[2]
-    rojo = (0.78, 0.36, 0.30)
+    rojo = t_rojo
     col = _mezclar(nt, col, rojo, _gauss(nt, obj, (0.055, cy - 0.010, cz - 0.030), (0.030, 0.040, 0.030)), 0.75)             # mejillas
     col = _mezclar(nt, col, rojo, _gauss(nt, obj, (0.0, cy - 0.012, cz - 0.040), (0.014, 0.024, 0.022), False), 0.75)         # nariz
     col = _mezclar(nt, col, rojo, _gauss(nt, obj, (0.077, cy + 0.020, cz - 0.030), (0.022, 0.028, 0.032)), 0.70)             # orejas
-    col = _mezclar(nt, col, (0.42, 0.27, 0.27), _gauss(nt, obj, (0.033, cy - 0.010, cz - 0.014), (0.024, 0.026, 0.009)), 0.85)  # ojeras
-    col = _mezclar(nt, col, (0.45, 0.33, 0.30), _gauss(nt, obj, (0.034, cy - 0.012, cz + 0.014), (0.028, 0.026, 0.008)), 0.45)  # párpados
-    col = _mezclar(nt, col, (0.30, 0.27, 0.28), _gauss(nt, obj, (0.0, cy, cz - 0.100), (0.056, 0.060, 0.032), False), 0.60)      # sombra de barba
-    col = _mezclar(nt, col, (0.30, 0.27, 0.28), _gauss(nt, obj, (0.0, cy - 0.010, cz - 0.050), (0.040, 0.030, 0.012), False), 0.25)  # bajo la nariz
-    col = _mezclar(nt, col, (0.55, 0.26, 0.25), _gauss(nt, obj, (0.0, cy - 0.012, cz - 0.067), (0.018, 0.020, 0.0055), False), 0.85)   # labios
+    col = _mezclar(nt, col, t_ojeras, _gauss(nt, obj, (0.033, cy - 0.010, cz - 0.014), (0.024, 0.026, 0.009)), 0.85)  # ojeras
+    col = _mezclar(nt, col, t_parpado, _gauss(nt, obj, (0.034, cy - 0.012, cz + 0.014), (0.028, 0.026, 0.008)), 0.45)  # párpados
+    col = _mezclar(nt, col, t_sombra, _gauss(nt, obj, (0.0, cy, cz - 0.100), (0.056, 0.060, 0.032), False), 0.60)      # sombra de barba
+    col = _mezclar(nt, col, t_sombra, _gauss(nt, obj, (0.0, cy - 0.010, cz - 0.050), (0.040, 0.030, 0.012), False), 0.25)  # bajo la nariz
+    col = _mezclar(nt, col, t_labios, _gauss(nt, obj, (0.0, cy - 0.012, cz - 0.067), (0.018, 0.020, 0.0055), False), 0.85)   # labios
     # pecas y manchas pequeñas
     pecas = n.new("ShaderNodeTexNoise")
     pecas.inputs["Scale"].default_value = 420
@@ -146,7 +155,7 @@ def piel_obregon(loc, base=(0.58, 0.38, 0.28)):
     l.new(pecas.outputs["Fac"], rampa.inputs["Fac"])
     sep_r = n.new("ShaderNodeSeparateColor")
     l.new(rampa.outputs["Color"], sep_r.inputs[0])
-    col = _mezclar(nt, col, (0.38, 0.22, 0.16), sep_r.outputs[0], 0.30)
+    col = _mezclar(nt, col, t_pecas, sep_r.outputs[0], 0.30)
     # barba incipiente: puntitos oscuros dentro de la zona de barba
     punt = n.new("ShaderNodeTexNoise")
     punt.inputs["Scale"].default_value = 1900

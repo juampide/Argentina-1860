@@ -72,3 +72,11 @@ Ya se usan en la gente sin nombre: los paisanos de los fogones (gauchos con el p
 1. Las fichas ya están pasadas (ver arriba); cualquier cambio se hace en el Inspector de cada ficha.
 2. ¿Los soldados de la ronda del fortín deberían ir más gauchos (chiripá y poncho con kepí) que uniformados?
 3. La peineta (de carey) quedó solo para las señoras con miriñaque. ¿Alguna paisana la usaría para ir a misa?
+
+## Referencias de Juan (2/12/2026), en `Docs/mundo/referencias/`
+- `pareja_chute_brooks_buenos_aires.png`: foto de estudio, Buenos Aires. **Mujer**: blusa de mangas abullonadas arriba y ajustadas abajo, cuello alto, cintura marcada con cinto, **pollera larga oscura y lisa**, rodete alto, sombrilla. **Hombre**: traje oscuro con chaleco, camisa blanca, corbata fina, bigote.
+- `vendedor_ambulante_chaqueta_chaleco_rayado.png`: **sombrero de fieltro** de ala flexible, **barba corta**, camisa blanca abierta al cuello, **chaleco rayado**, **chaquetón oscuro gastado y suelto**, pantalón claro, ancho y arrugado, alpargatas. Carga una pértiga con pescados y aves.
+- `paisano_viejo_camisa_panuelo_tirador_botas.png`: **referencia de Juan para el Gallego** ("así, pero sin ser viejo"): camisa blanca suelta, **pañuelo anudado al cuello**, **cinto ancho de cuero (tirador) con hebilla grande de plata**, bombachas metidas en **botas altas**, barba y bigote.
+- `grupo_vestimenta_belle_epoque.png` (`.webp`): grupo de recreación de 1900: mujeres con blusas de encaje y cuello alto, polleras largas, sombreros grandes con plumas y flores; hombres con sacos de paño, chaleco, corbata de moño, sombreros de fieltro y de paja. (Es unas décadas posterior al 1867 del juego: sirve para las señoras de la ciudad, no para el pago.)
+- `cocinera_afro_blusa_delantal_cintillo.png`: pintura colonial: **mujer afrodescendiente**, blusa blanca con volado en el escote, **pollera con delantal**, **cintillo rojo** en la cabeza.
+Decisiones tomadas con esto: el Gallego es barbudo, con camisa blanca, pañuelo, cinto ancho y botas altas (nada de ropa "española"); y en el plano cenital pocos personajes llevan sombrero o kepí, para poder reconocerlos por la cabeza.
