@@ -1,0 +1,10 @@
+Canon_campana.fbx: "artileria" de Andreev Evgeny (2018), https://poly.pizza/m/1VfiCTmbc8_ — Creative Commons Atribución (CC BY). HAY QUE DAR CRÉDITO en los créditos del juego.
+   (Convertido de OBJ a FBX en Blender; se le cambian los colores en el juego.)
+Sable_corvo.fbx: "Cutlass" de Quaternius, https://poly.pizza/m/tzwQ8g5dBy — CC0 (según Poly Pizza).
+Lanza.fbx: "Spear" de Quaternius, https://poly.pizza/m/fH1zmvjPNx — CC0 (según Poly Pizza).
+Cuchillo.fbx: "Knife" de Quaternius, https://poly.pizza/m/YnC9RcBOWs — CC0 (según Poly Pizza).
+Horquilla.fbx: "Pitchfork" de CreativeTrio, https://poly.pizza/m/dtLT2Nj0KF — Dominio público (CC0), confirmado en su página.
+Descargados el 1/12/2026 (originales en D:\Unity\Descargas\armas).
+Carabina_repeticion.fbx: "Rifle" de CreativeTrio, https://poly.pizza/m/zBATGslN2h — Dominio público (CC0), confirmado en su página. Carabina de palanca tipo Henry 1860.
+Escopeta_doble.fbx: "Shotgun Double Barrel" de CreativeTrio, https://poly.pizza/m/k0fA37Awl8 — Dominio público (CC0), confirmado en su página.
+No se incluyen (descargados, en D:\Unity\Descargas\armas): Revolver de austincford (CC-BY, pero es un revólver moderno, no de época) y Shotgun de Zsky (CC-BY, escopeta de caños recortados).

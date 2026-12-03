@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 1
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.18431373, g: 0.22745098, b: 0.33333334, a: 1}
     ropa2: {r: 0.9372549, g: 0.9019608, b: 0.8156863, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 0.92
     variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: 290858e2183ea7645a9506b7e6c2d08f, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "\xA1Che, qu\xE9 tal! Yo soy Santos, hace dos a\xF1os que estoy ac\xE1. Sentate junto al fog\xF3n, que hay mate."
   - "Si me acompa\xF1\xE1s en la faena te ense\xF1o a sacar un cuero entero sin cortarlo. Pero no le cuentes a Anselmo que te lo ense\xF1\xE9 yo."

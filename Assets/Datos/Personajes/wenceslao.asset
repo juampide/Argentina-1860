@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 0
     barba: 1
     bigote: 0
+    expresion: 0
     ropa: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.9372549, g: 0.9019608, b: 0.8156863, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 0.9
     variante: 2
+  modeloBlender: {fileID: 919132149155446097, guid: 4a1a013fe821ea54b97effccb0768003, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "El campo habla, muchacho, solo hay que saber leerlo. Mir\xE1 esa huella: venado, de esta ma\xF1ana."
   - "Y fijate en el sur. Hace d\xEDas que los p\xE1jaros se levantan sin motivo. No me gusta nada."

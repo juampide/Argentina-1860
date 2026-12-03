@@ -71,7 +71,7 @@ namespace Argentina1860
             for (int i = 0; i < pesos.Length; i++)
             {
                 // solo "Hablar" arranca desde el principio; reposo y marcha siguen su ciclo (Reposo empieza con la cabeza gacha y daba un sacudón)
-                if (pesos[i] < 0.001f && objetivos[i] > 0f && nombresClips[i] == "Hablar") playables[i].SetTime(0);
+                if (pesos[i] < 0.001f && objetivos[i] > 0f && (nombresClips[i] == "Hablar" || nombresClips[i].StartsWith("Esgrima"))) playables[i].SetTime(0);
                 pesos[i] = Mathf.MoveTowards(pesos[i], objetivos[i], dt * 3f);
                 suma += pesos[i];
             }
@@ -84,6 +84,26 @@ namespace Argentina1860
             if (!grafo.IsValid()) return;
             for (int i = 0; i < pesos.Length; i++) { pesos[i] = 0; mezclador.SetInputWeight(i, 0f); }
             salidaClips.SetWeight(0f);
+        }
+
+        // ---------- control externo de clips (esgrima, arco, etc.) ----------
+
+        public bool HayClip(string nombre) => TieneClip(nombre);
+
+        /// Duración en segundos de un clip (0 si no existe).
+        public float DuracionClip(string nombre) { int i = IndiceClip(nombre); return i >= 0 && grafo.IsValid() ? playables[i].GetAnimationClip().length : 0f; }
+
+        /// Reproduce un clip por nombre (con el fundido de siempre entre clips). Llamarlo una vez por cuadro; los clips de una sola acción arrancan desde el principio
+        /// al entrar. Devuelve cuántos segundos lleva reproduciéndose.
+        public float Reproducir(string nombre, float velocidad = 1f)
+        {
+            if (!TieneClip(nombre)) return 0f;
+            ReposoLimpio();
+            Pedir(nombre, 1f);
+            AplicarClips();
+            var p = playables[IndiceClip(nombre)];
+            p.SetSpeed(velocidad);          // velocidad del clip: sirve para acompasar los pasos con lo que se desplaza el personaje
+            return (float)p.GetTime();
         }
 
         public void Liberar() { if (grafo.IsValid()) grafo.Destroy(); }
@@ -272,6 +292,17 @@ namespace Argentina1860
             cab.localRotation = R(cab, 0, Mathf.Sin(t * 0.37f) * 0.25f * reposo, 0);
         }
 
+        /// Jinete a la carga con la lanza en ristre: el brazo de la lanza va al frente y estoca (estocada de 0 a 1); el otro sostiene.
+        public void JineteLanza(float fase, float estocada, float t)
+        {
+            Jinete(fase, 1f, 1f, t);
+            if (brazos.Count < 2) return;
+            brazos[1].localRotation = R(brazos[1], -1.25f - estocada * 0.3f, 0, 0.12f);
+            codos[1].localRotation = R(codos[1], -0.35f + estocada * 0.35f, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -0.9f, 0, -0.3f);
+            codos[0].localRotation = R(codos[0], -1.0f, 0, 0);
+        }
+
         /// Sentado en un tronco, charlando: muslos adelante, rodillas dobladas, manos sobre las rodillas.
         /// gesto (0 a 1) levanta una mano como quien cuenta algo; mira gira la cabeza hacia los otros (radianes).
         /// baja: cuánto baja la cadera (con vestido, menos, porque no hay piernas).
@@ -320,8 +351,126 @@ namespace Argentina1860
             cab.localRotation = R(cab, 0.28f, Mathf.Sin(t * 0.27f) * 0.2f, 0);
         }
 
+        /// Apuntando un fusil: piernas separadas, brazos al frente, mejilla en la culata. retroceso (0 a 1) es el culatazo del disparo y se va apagando.
+        public void Apuntar(float t, float retroceso)
+        {
+            if (cuerpo == null || brazos.Count < 2) return;
+            ApagarClips();
+            piernas[0].localRotation = R(piernas[0], 0.05f, 0, -0.12f);
+            piernas[1].localRotation = R(piernas[1], -0.25f, 0, 0.12f);
+            rodillas[0].localRotation = R(rodillas[0], 0.08f, 0, 0);
+            rodillas[1].localRotation = R(rodillas[1], 0.18f, 0, 0);
+            brazos[1].localRotation = R(brazos[1], -1.3f - retroceso * 0.08f, 0, 0.18f);
+            codos[1].localRotation = R(codos[1], -0.3f, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -1.15f, 0, -0.4f);
+            codos[0].localRotation = R(codos[0], -1.0f, 0, 0);
+            cuerpo.localPosition = Pos(cuerpo, -0.03f - retroceso * 0.02f);
+            cuerpo.localRotation = R(cuerpo, 0.03f - retroceso * 0.1f, 0.25f, 0);
+            if (torso != null) torso.localScale = Esc(torso, 1, 1 + Mathf.Sin(t * 1.3f) * 0.005f, 1);
+            cab.localRotation = R(cab, 0.05f, -0.2f, 0.1f);
+        }
+
+        // ---------- transiciones suaves ----------
+        Dictionary<Transform, (Quaternion r, Vector3 p)> suaves;
+
+        /// Filtra la pose de este cuadro: cada hueso del cuerpo se acerca a su pose nueva en vez de saltar (pasar de parado a rodilla en tierra,
+        /// de caminar a cargar, etc.). Se llama después de la pose, una vez por cuadro. rapidez: 9 tarda unos 0,25 s en asentarse.
+        public void Suavizar(float dt, float rapidez = 9f)
+        {
+            if (cuerpo == null) return;
+            if (suaves == null) suaves = new Dictionary<Transform, (Quaternion r, Vector3 p)>();
+            float k = 1f - Mathf.Exp(-rapidez * dt);
+            void Uno(Transform t)
+            {
+                if (t == null) return;
+                if (!suaves.TryGetValue(t, out var s)) { suaves[t] = (t.localRotation, t.localPosition); return; }
+                var r = Quaternion.Slerp(s.r, t.localRotation, k);
+                var p = Vector3.Lerp(s.p, t.localPosition, k);
+                t.localRotation = r; t.localPosition = p;
+                suaves[t] = (r, p);
+            }
+            Uno(cuerpo); Uno(torso); Uno(cab);
+            foreach (var l in new[] { piernas, rodillas, brazos, codos }) foreach (var t in l) Uno(t);
+        }
+
+        /// Atacando la carga de un cañón con la baqueta: inclinado hacia la boca, los dos brazos empujan y tiran al ritmo de fase (radianes).
+        /// Devuelve cuánto avanza la baqueta (0 a 1), para mover el palo.
+        public float Atacar(float fase)
+        {
+            float s = 0.5f + 0.5f * Mathf.Sin(fase);
+            if (cuerpo == null || brazos.Count < 2) return s;
+            ApagarClips();
+            piernas[0].localRotation = R(piernas[0], 0.18f, 0, -0.14f);
+            piernas[1].localRotation = R(piernas[1], -0.5f, 0, 0.12f);
+            rodillas[0].localRotation = R(rodillas[0], 0.12f, 0, 0);
+            rodillas[1].localRotation = R(rodillas[1], 0.55f, 0, 0);
+            brazos[1].localRotation = R(brazos[1], -0.95f - 0.25f * s, 0, 0.12f);
+            codos[1].localRotation = R(codos[1], -0.9f + 0.6f * s, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -0.95f - 0.25f * s, 0, -0.12f);
+            codos[0].localRotation = R(codos[0], -0.9f + 0.6f * s, 0, 0);
+            cuerpo.localPosition = Pos(cuerpo, -0.06f);
+            cuerpo.localRotation = R(cuerpo, 0.3f + 0.12f * s, 0, 0);
+            cab.localRotation = R(cab, 0.2f, 0, 0);
+            return s;
+        }
+
+        /// Apuntando con una rodilla en tierra (la fila de adelante de una línea de tiradores).
+        public void ApuntarRodilla(float t, float retroceso)
+        {
+            if (cuerpo == null || brazos.Count < 2) return;
+            ApagarClips();
+            piernas[0].localRotation = R(piernas[0], 0.25f, 0, -0.15f);          // la pierna de atrás apoya la rodilla
+            rodillas[0].localRotation = R(rodillas[0], 1.5f, 0, 0);
+            piernas[1].localRotation = R(piernas[1], -1.35f, 0, 0.1f);           // la de adelante, doblada, con el pie en el suelo
+            rodillas[1].localRotation = R(rodillas[1], 1.4f, 0, 0);
+            brazos[1].localRotation = R(brazos[1], -1.3f - retroceso * 0.08f, 0, 0.18f);
+            codos[1].localRotation = R(codos[1], -0.3f, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -1.15f, 0, -0.4f);
+            codos[0].localRotation = R(codos[0], -1.0f, 0, 0);
+            cuerpo.localPosition = Pos(cuerpo, -0.42f - retroceso * 0.02f);
+            cuerpo.localRotation = R(cuerpo, 0.08f - retroceso * 0.1f, 0.25f, 0);
+            cab.localRotation = R(cab, 0.05f, -0.2f, 0.1f);
+        }
+
+        /// Recargando el fusil: lo baja, la cabeza mira las manos y los brazos trabajan (baqueta, cartucho).
+        public void Recargar(float t)
+        {
+            if (cuerpo == null || brazos.Count < 2) return;
+            ApagarClips();
+            piernas[0].localRotation = R(piernas[0], 0.04f, 0, -0.1f);
+            piernas[1].localRotation = R(piernas[1], -0.1f, 0, 0.1f);
+            rodillas[1].localRotation = R(rodillas[1], 0.1f, 0, 0);
+            brazos[1].localRotation = R(brazos[1], -0.75f + Mathf.Sin(t * 7f) * 0.12f, 0, 0.2f);
+            codos[1].localRotation = R(codos[1], -1.1f + Mathf.Sin(t * 7f + 1f) * 0.15f, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -0.65f, 0, -0.35f);
+            codos[0].localRotation = R(codos[0], -1.2f, 0, 0);
+            cuerpo.localPosition = Pos(cuerpo, -0.02f);
+            cuerpo.localRotation = R(cuerpo, 0.12f, 0.2f, 0);
+            cab.localRotation = R(cab, 0.35f, -0.1f, 0);
+        }
+
+        /// Acercando la mecha al oído del cañón: inclinado, un brazo estirado al frente y abajo.
+        public void Encender(float t)
+        {
+            if (cuerpo == null || brazos.Count < 2) return;
+            ApagarClips();
+            piernas[0].localRotation = R(piernas[0], 0.1f, 0, -0.12f);
+            piernas[1].localRotation = R(piernas[1], -0.45f, 0, 0.12f);
+            rodillas[1].localRotation = R(rodillas[1], 0.5f, 0, 0);
+            brazos[1].localRotation = R(brazos[1], -1.1f, 0, 0.1f);
+            codos[1].localRotation = R(codos[1], -0.15f + Mathf.Sin(t * 20f) * 0.04f, 0, 0);
+            brazos[0].localRotation = R(brazos[0], -0.35f, 0, -0.3f);
+            codos[0].localRotation = R(codos[0], -0.6f, 0, 0);
+            cuerpo.localPosition = Pos(cuerpo, -0.08f);
+            cuerpo.localRotation = R(cuerpo, 0.42f, 0, 0);
+            cab.localRotation = R(cab, 0.15f, 0, 0);
+        }
+
         /// Parado, conversando: se acomoda sobre una pierna y respira; al hablar gesticula con una mano y el antebrazo, asiente y se inclina un poco hacia
         /// quien escucha. habla: si es él quien habla ahora. t: tiempo en segundos.
+        /// Cuánto pesa el clip "Hablar" frente al reposo cuando alguien habla (1 = el clip entero, 0 = quieto).
+        public const float INTENSIDAD_HABLA = 0.4f;
+
         public void Conversar(float t, bool habla)
         {
             if (cuerpo == null) return;
@@ -329,7 +478,8 @@ namespace Argentina1860
             hablaW = Mathf.MoveTowards(hablaW, habla ? 1f : 0f, dt * 2.5f);
             float w = hablaW;
             ReposoLimpio();
-            if (ConLocomocion && TieneClip("Hablar")) { Pedir(habla ? "Hablar" : "Reposo", 1f); Mano(0, PoseMano.Relajada, 0f); Mano(1, habla ? PoseMano.Abierta : PoseMano.Relajada, 0f); AplicarClips(); return; }
+            // el clip de Mixamo gesticula como caricatura: al hablar se mezcla con el reposo para que los gestos queden a menos de la mitad
+            if (ConLocomocion && TieneClip("Hablar")) { if (habla) { Pedir("Hablar", INTENSIDAD_HABLA); Pedir("Reposo", 1f - INTENSIDAD_HABLA); } else Pedir("Reposo", 1f); Mano(0, PoseMano.Relajada, 0f); Mano(1, habla ? PoseMano.Abierta : PoseMano.Relajada, 0f); AplicarClips(); return; }
             // postura: el peso pasa de una pierna a la otra muy despacio
             float peso = Mathf.Sin(t * 0.42f);
             for (int i = 0; i < piernas.Count; i++)

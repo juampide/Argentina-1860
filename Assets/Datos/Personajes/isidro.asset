@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 2
     barba: 0
     bigote: 2
+    expresion: 0
     ropa: {r: 0.22745098, g: 0.2901961, b: 0.41568628, a: 1}
     ropa2: {r: 0.94509804, g: 0.91764706, b: 0.84705883, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 1.1
     variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: 42292fc607596454db1eeb31e90b44a9, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - Buenas, buenas. Tengo yerba, tabaco, telas, aguardiente y lo que se le ocurra al cliente. Y si no tiene plata, ya veremos.
   - Todo se anota en la libreta. Yo anoto y no olvido.

@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 0
     barba: 1
     bigote: 0
+    expresion: 0
     ropa: {r: 0.22745098, g: 0.22745098, b: 0.19607843, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.9372549, g: 0.9019608, b: 0.8156863, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 0.97
     contextura: 1.05
     variante: 2
+  modeloBlender: {fileID: 919132149155446097, guid: e3da6c00562dda84fa4e6e8cc154750d, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "Mir\xE1, muchacho, un caballo no se doma a los gritos. Se lo escucha primero, y reci\xE9n despu\xE9s se le habla."
   - Cuando te sientas listo, venite al corral. Y a la noche, si hay guitarra, hay versos.

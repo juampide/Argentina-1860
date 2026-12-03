@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 2
     barba: 0
     bigote: 2
+    expresion: 0
     ropa: {r: 0.16470589, g: 0.1764706, b: 0.22745098, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.5411765, g: 0.5411765, b: 0.5254902, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 1.15
     variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: 68c4eb2643e5cbe46b297f1b02a7e08c, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "Soy el juez de paz. Si busc\xE1s trabajo, and\xE1 con tu papeleta de conchabo en regla; no quiero problemas."
   - "Ando de paso por la pulper\xEDa. Los tiempos est\xE1n dif\xEDciles y el gobierno pide hombres."

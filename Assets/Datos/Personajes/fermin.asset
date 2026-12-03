@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 0
     barba: 0
     bigote: 2
+    expresion: 0
     ropa: {r: 0.18431373, g: 0.22745098, b: 0.33333334, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.16470589, g: 0.10980392, b: 0.078431375, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 1.12
     variante: 1
+  modeloBlender: {fileID: 919132149155446097, guid: b83fa3bededc3b749ba36d78c0faee86, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "Escuchame bien: ac\xE1 se llega temprano y se trabaja hasta que yo diga. Si hac\xE9s bien lo tuyo, nos vamos a llevar bien."
   - "Hoy hay faena en el corral grande. Ya veremos qu\xE9 sab\xE9s hacer."

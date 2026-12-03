@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 2
     barba: 1
     bigote: 0
+    expresion: 0
     ropa: {r: 0.20392157, g: 0.20392157, b: 0.22745098, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.6039216, g: 0.2901961, b: 0.1882353, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 1.12
     variante: 2
+  modeloBlender: {fileID: 919132149155446097, guid: ae6715a792e44694b8cc48dc511d60a4, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - Vos sos el muchacho nuevo. En La Soledad el que trabaja bien no pasa hambre, y el que no, se va por donde vino.
   - "Habl\xE1 con Anselmo, que \xE9l reparte las tareas. Y cuid\xE1 mis caballos como si fueran tuyos."

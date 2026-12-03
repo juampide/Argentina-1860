@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 4
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.2901961, g: 0.22745098, b: 0.16470589, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 0.95
     variante: 3
+  modeloBlender: {fileID: 919132149155446097, guid: a5aba307ca9248d4c87e7543d06edc1e, type: 3}
+  escalaModelo: 1.1
+  conversacionCine: 0
   lineas:
   - "Yo hablo con los de ac\xE1 y con los de all\xE1. Se pueden hacer buenos tratos si uno sabe escuchar."
   - No todo lo que se dice de la frontera es verdad. Ni de un lado ni del otro.

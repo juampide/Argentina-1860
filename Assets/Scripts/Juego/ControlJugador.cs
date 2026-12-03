@@ -52,6 +52,12 @@ namespace Argentina1860
         {
             cc = GetComponent<CharacterController>();
             modelo = GetComponent<ModeloPersonaje>();
+            // el Gallego con su modelo de Blender (cara de Humans) si hay ficha en Resources/Fichas/gallego; si no, queda el peón armado por código
+            if (modelo.ficha == null)
+            {
+                var fg = Resources.Load<FichaPersonaje>("Fichas/gallego");
+                if (fg != null && fg.modeloBlender != null) modelo.ficha = fg;
+            }
             ccRadio = cc.radius; ccAlto = cc.height; ccCentro = cc.center;
         }
 
