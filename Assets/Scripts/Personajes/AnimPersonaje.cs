@@ -71,7 +71,7 @@ namespace Argentina1860
             for (int i = 0; i < pesos.Length; i++)
             {
                 // solo "Hablar" arranca desde el principio; reposo y marcha siguen su ciclo (Reposo empieza con la cabeza gacha y daba un sacudón)
-                if (pesos[i] < 0.001f && objetivos[i] > 0f && (nombresClips[i] == "Hablar" || nombresClips[i].StartsWith("Esgrima"))) playables[i].SetTime(0);
+                if (pesos[i] < 0.001f && objetivos[i] > 0f && (nombresClips[i] == "Hablar" || nombresClips[i].StartsWith("Esgrima") || EsAccion(nombresClips[i]))) playables[i].SetTime(0);
                 pesos[i] = Mathf.MoveTowards(pesos[i], objetivos[i], dt * 3f);
                 suma += pesos[i];
             }
@@ -90,6 +90,19 @@ namespace Argentina1860
 
         public bool HayClip(string nombre) => TieneClip(nombre);
 
+        /// Vuelve un clip a su primer cuadro (para repetir la misma acción dos veces seguidas).
+        public void Reiniciar(string nombre) { int i = IndiceClip(nombre); if (i >= 0 && grafo.IsValid()) playables[i].SetTime(0); }
+
+        /// Clips de una sola acción (no se repiten: arrancan desde el principio al entrar y se quedan en la última pose). Los de ciclo (reposo, caminar, bloqueo sostenido) son los demás.
+        public static bool EsAccion(string n)
+        {
+            if (n == "Agacharse" || n == "Levantarse" || n == "Saltar" || n == "CuchilloAtaque" || n == "CuchilloPunalada" || n == "GuardiaRota" || n == "BloqueoInicio" || n == "BloqueoImpacto") return true;
+            if (n.StartsWith("Arco")) return true;
+            if (n.StartsWith("Puno")) return !n.EndsWith("Reposo") && !n.EndsWith("Avanzar");
+            if (n.StartsWith("Esgrima")) return n.Contains("Ataque") || n.Contains("Tajo") || n.Contains("Parada") || n.Contains("Golpe") || n.Contains("Muerte") || n.Contains("Patada") || n.Contains("Giro");
+            return false;
+        }
+
         /// Duración en segundos de un clip (0 si no existe).
         public float DuracionClip(string nombre) { int i = IndiceClip(nombre); return i >= 0 && grafo.IsValid() ? playables[i].GetAnimationClip().length : 0f; }
 
@@ -104,6 +117,18 @@ namespace Argentina1860
             var p = playables[IndiceClip(nombre)];
             p.SetSpeed(velocidad);          // velocidad del clip: sirve para acompasar los pasos con lo que se desplaza el personaje
             return (float)p.GetTime();
+        }
+
+        /// Pone el esqueleto en un instante de un clip, de golpe (sin fundido), para medir dónde queda un hueso en esa pose. El cuadro siguiente vuelve a mandar la animación normal.
+        public void Muestrear(string nombre, float tiempo)
+        {
+            if (!TieneClip(nombre)) return;
+            ReposoLimpio();
+            int k = IndiceClip(nombre);
+            for (int i = 0; i < pesos.Length; i++) { pesos[i] = i == k ? 1f : 0f; objetivos[i] = 0f; mezclador.SetInputWeight(i, pesos[i]); }
+            salidaClips.SetWeight(1f);
+            playables[k].SetTime(tiempo);
+            grafo.Evaluate(0f);
         }
 
         public void Liberar() { if (grafo.IsValid()) grafo.Destroy(); }

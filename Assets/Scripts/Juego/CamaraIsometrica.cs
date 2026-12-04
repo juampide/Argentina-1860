@@ -35,6 +35,9 @@ namespace Argentina1860
         public float? VistaForzada { get; set; }
         /// Apaga el recorte tramado de árboles y cercos (mientras la cámara de diálogo está en uso).
         public bool RecorteApagado { get; set; }
+        /// Plano de cine: cámara en perspectiva puesta a mano (posición, punto al que mira, campo de visión). Anula la vista isométrica mientras tenga valor.
+        public (Vector3 pos, Vector3 mira, float fov)? PoseForzada { get; set; }
+        float nearOrig = -1;
 
         void OnEnable()
         {
@@ -91,6 +94,17 @@ namespace Argentina1860
             Shader.SetGlobalVector(idXrayDir, (mira - pos).normalized);
             Shader.SetGlobalFloat(idXrayRad, Application.isPlaying && !RecorteApagado ? radioRecorte : 0);
             Shader.SetGlobalFloat(idXrayMax, transparenciaRecorte);
+            if (Application.isPlaying && PoseForzada.HasValue)
+            {
+                var pf = PoseForzada.Value;
+                if (nearOrig < 0) nearOrig = cam.nearClipPlane;
+                cam.orthographic = false; cam.fieldOfView = pf.fov; cam.nearClipPlane = 0.1f;
+                transform.position = pf.pos; transform.LookAt(pf.mira);
+                Shader.SetGlobalVector(idXrayDir, (pf.mira - pf.pos).normalized);
+                Shader.SetGlobalFloat(idXrayRad, 0);
+                return;
+            }
+            if (nearOrig >= 0) { cam.nearClipPlane = nearOrig; nearOrig = -1; }
             // en modo edición solo se toca la cámara si cambió algo, para no marcar la escena como modificada
             if (!Application.isPlaying && (pos - transform.position).sqrMagnitude < 1e-4f && Mathf.Abs(cam.orthographicSize - vistaAct) < 1e-3f) return;
             cam.orthographic = true;

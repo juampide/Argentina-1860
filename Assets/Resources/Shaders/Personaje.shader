@@ -119,7 +119,19 @@ Shader "Argentina/Personaje"
                 InputData d = (InputData)0;
                 d.positionWS = i.posWS;
                 d.positionCS = i.posCS;
-                d.normalWS = normalize(i.nWS) * lado;
+                // relieve fino de tela: pliegues suaves (gradiente del ruido) + trama de hilos, perturbando la normal en el espacio del modelo
+                float3 nObj = normalize(i.nOS);
+                float e = 0.012;
+                float f0 = Fbm(p * 26.0);
+                float3 gr = float3(Fbm((p + float3(e, 0, 0)) * 26.0) - f0, Fbm((p + float3(0, e, 0)) * 26.0) - f0, Fbm((p + float3(0, 0, e)) * 26.0) - f0) / e;
+                float F = 90.0 * 3.14159;
+                float2 w = float2(sin(uv.x * F), sin(uv.y * F));
+                float2 dw = float2(cos(uv.x * F) * w.y, cos(uv.y * F) * w.x) * 0.5;      // derivada de la trama (tejido simple)
+                float3 gTrama = (an.x > an.y && an.x > an.z) ? float3(0, dw.x, dw.y) : (an.y > an.z ? float3(dw.x, 0, dw.y) : float3(dw.x, dw.y, 0));
+                float kF = _Detalle * 0.03, kT = _Detalle * _Trama * 0.25;
+                float3 gt = gr * kF + gTrama * kT;
+                nObj = normalize(nObj - (gt - nObj * dot(gt, nObj)));
+                d.normalWS = normalize(TransformObjectToWorldNormal(nObj)) * lado;
                 d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.posWS);
                 d.shadowCoord = TransformWorldToShadowCoord(i.posWS);
                 d.fogCoord = i.fog;

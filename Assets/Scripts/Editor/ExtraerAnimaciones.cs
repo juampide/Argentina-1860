@@ -12,7 +12,7 @@ namespace Argentina1860.Editor
         const string ORIGEN = "Assets/Modelos/Animaciones", DESTINO = "Assets/Resources/Animaciones";
 
         /// Clips que no se repiten: los de esgrima de una sola acción (ataque, tajo, parada, golpe, muerte, patada, giro).
-        static bool EsPuntual(string n) => n.StartsWith("Esgrima") && (n.Contains("Ataque") || n.Contains("Tajo") || n.Contains("Parada") || n.Contains("Golpe") || n.Contains("Muerte") || n.Contains("Patada") || n.Contains("Giro"));
+        static bool EsPuntual(string n) => Argentina1860.AnimPersonaje.EsAccion(n);
 
         [InitializeOnLoadMethod]
         static void Auto() { EditorApplication.delayCall += () => Extraer(false); }

@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 5
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.3529412, g: 0.22745098, b: 0.16470589, a: 1}
     ropa2: {r: 0.84705883, g: 0.8117647, b: 0.72156864, a: 1}
     chaleco: {r: 0.47843137, g: 0.16470589, b: 0.13333334, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 0.98
     contextura: 1.1
     variante: 2
+  modeloBlender: {fileID: 919132149155446097, guid: d0200cb298634bf48ba9973ed40467a1, type: 3}
+  escalaModelo: 1.02
+  conversacionCine: 0
   lineas:
   - "\xA1Caballos de remuda, los mejores del camino! Cambio, alquilo o vendo. Pero r\xE1pido, que el coche no espera."
   - Los viajeros traen noticias del este. Dicen que se viene tiempo de leva.

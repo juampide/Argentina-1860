@@ -373,7 +373,7 @@ namespace Argentina1860.Herramientas
         }
 
         /// Material de color liso guardado como asset (para prefabs, que no pueden usar materiales en memoria).
-        static Material MaterialColor(string clave)
+        internal static Material MaterialColor(string clave)
         {
             var mm = MaterialesMundo.Instancia;
             var nombrado = mm != null ? mm.Buscar(clave) : null;
@@ -420,6 +420,40 @@ namespace Argentina1860.Herramientas
             return c;
         }
 
+        const string AMBIENTCG = "Assets/Texturas/Terceros/ambientCG";
+
+        /// Textura PBR de ambientCG (CC0). La normal se importa como mapa de normales (OpenGL, el que usa Unity). Null si no está descargada.
+        static Texture2D TexAmb(string material, string mapa)
+        {
+            var ruta = $"{AMBIENTCG}/{material}/{material}_2K-JPG_{mapa}.jpg";
+            if (!File.Exists(ruta)) return null;
+            if (AssetImporter.GetAtPath(ruta) is TextureImporter ti)
+            {
+                bool normal = mapa.StartsWith("Normal"), lineal = normal || mapa == "Roughness";
+                if (ti.textureType != (normal ? TextureImporterType.NormalMap : TextureImporterType.Default) || ti.sRGBTexture == lineal)
+                {
+                    ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                    ti.sRGBTexture = !lineal;
+                    ti.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(ruta);
+        }
+
+        /// Cambia las texturas de una capa del terreno por un material PBR de ambientCG (color + relieve). tam = metros que cubre una repetición.
+        static void CapaPBR(TerrainLayer capa, string material, float tam, Vector4? remapMax = null)
+        {
+            var color = TexAmb(material, "Color");
+            if (capa == null || color == null) return;
+            capa.diffuseTexture = color;
+            capa.normalMapTexture = TexAmb(material, "NormalGL");
+            capa.normalScale = 1f;
+            capa.tileSize = new Vector2(tam, tam);
+            capa.smoothness = 0.1f;
+            if (remapMax.HasValue) capa.diffuseRemapMax = remapMax.Value;
+            EditorUtility.SetDirty(capa);
+        }
+
         public static void Terreno()
         {
             Carpeta(CAPAS);
@@ -439,6 +473,10 @@ namespace Argentina1860.Herramientas
                 Capa("Tierra", T("tierra"), Tex("tierra_n"), 4),
                 Capa("Agua", T("agua"), null, 8),
             };
+            // texturas reales (ambientCG, CC0): pasto con variación, pasto seco amarillento y tierra con piedritas y huellas
+            CapaPBR(capas[0], "Grass004", 3.5f);
+            CapaPBR(capas[1], "Grass005", 3.5f, new Vector4(1.3f, 1.12f, 0.55f, 1f));
+            CapaPBR(capas[2], "Ground109", 3f);
 
             var ruta = $"{MUNDO}/TerrenoPago.asset";
             var td = AssetDatabase.LoadAssetAtPath<TerrainData>(ruta);
@@ -562,6 +600,39 @@ namespace Argentina1860.Herramientas
             td.RefreshPrototypes();
             EditorUtility.SetDirty(td);
             Debug.Log($"[Pago] Flora: {arboles.Length} plantas de {protos.Count} especies.");
+        }
+
+        /// Rehace SOLO el modelo de cada especie de árbol (la malla y los materiales de su prefab). No toca la escena, el terreno ni la posición de
+        /// ningún árbol: cada árbol que existe sigue exactamente donde está, solo cambia cómo se ve su especie.
+        [MenuItem("Argentina 1860/Pago/Flora: solo modelos de los árboles (conserva posiciones)", priority = 30)]
+        public static void SoloModelosFlora()
+        {
+            int n = 0;
+            foreach (var esp in Argentina1860.Flora.ESPECIES)
+            {
+                var rutaMalla = $"{FLORA}/{esp}_malla.asset";
+                var rutaPrefab = $"{FLORA}/{esp}.prefab";
+                var malla = AssetDatabase.LoadAssetAtPath<Mesh>(rutaMalla);
+                if (malla == null || AssetDatabase.LoadAssetAtPath<GameObject>(rutaPrefab) == null) { Debug.LogWarning($"[Pago] Falta la malla o el prefab de {esp}."); continue; }
+                var nodo = Argentina1860.Flora.Especie(esp);
+                var mt = new MallaTres();
+                foreach (var p in nodo.piezas) mt.Agregar(p.g, p.mat, p.m);
+                var nueva = mt.Construir(esp + "_malla", out var mats);
+                EditorUtility.CopySerialized(nueva, malla);
+                Object.DestroyImmediate(nueva);
+                EditorUtility.SetDirty(malla);
+
+                var contenido = PrefabUtility.LoadPrefabContents(rutaPrefab);
+                var mr = contenido.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sharedMaterials = mats.Select(MaterialColor).ToArray();
+                PrefabUtility.SaveAsPrefabAsset(contenido, rutaPrefab);
+                PrefabUtility.UnloadPrefabContents(contenido);
+                n++;
+            }
+            var td = AssetDatabase.LoadAssetAtPath<TerrainData>($"{MUNDO}/TerrenoPago.asset");
+            if (td != null) { td.RefreshPrototypes(); EditorUtility.SetDirty(td); }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Pago] {n} especies de árboles con modelo nuevo. Las posiciones de los árboles no se tocaron.");
         }
 
         // ---------- 4 · construcciones ----------

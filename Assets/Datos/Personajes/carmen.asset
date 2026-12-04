@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 4
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.7882353, g: 0.45490196, b: 0.5411765, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 0.9
     contextura: 0.9
     variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: 392a2d7680e2fc74389fb55279d992e3, type: 3}
+  escalaModelo: 1.02
+  conversacionCine: 0
   lineas:
   - "\xBFEs verdad que en Buenos Aires hay calles empedradas y teatros? Me lo cont\xF3 un carretero y no le cre\xED."
   - "Alg\xFAn d\xEDa me voy de ac\xE1. Pero no se lo cuentes a mi padre."

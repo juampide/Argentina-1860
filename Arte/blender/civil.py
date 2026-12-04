@@ -55,7 +55,7 @@ def vestir_civil(cuerpo, loc, centro_cab, estilo="peon", poncho=False, colores=N
             out.append(((cx, cy, z), rx * suelto, ry * suelto, 0.0, (amp, 6, z * 26.0 + s * 1.3)))
         return out
 
-    if estilo != "sotana":
+    if estilo not in ("sotana", "vestido", "senora"):
         bomb = 1.28 if estilo in ("peon", "paisano") else 1.0
         for s in (-1, 1):
             _ropa_tubo("pierna", anillos_pierna(s, bomb, False), t_pant, lados=44, grosor=0.006)
@@ -94,6 +94,14 @@ def vestir_civil(cuerpo, loc, centro_cab, estilo="peon", poncho=False, colores=N
                   (1.00, 0.132, 0.100, 0.0, 0.050, 8), (1.08, 0.132, 0.098, -0.002, 0.040, 6), (1.17, 0.146, 0.102, -0.003, 0.030, 5), (1.26, 0.156, 0.104, -0.003, 0.025, 5),
                   (1.33, 0.162, 0.100, -0.002, 0.022, 5))
         tela_torso = ropa.tela("levita", c["levita"], rugosidad=0.9, mugre=0.35, fuerza_trama=0.5); nombre_torso = "saco"
+    elif estilo in ("vestido", "senora"):
+        # vestido de mujer: corpiño ajustado y pollera larga hasta el piso (paisana: recta y holgada; señora: campana de miriñaque)
+        if estilo == "senora":
+            falda = ((0.10, 0.66, 0.62, 0.0, 0.020, 9), (0.30, 0.64, 0.60, 0.0, 0.020, 9), (0.55, 0.52, 0.48, 0.0, 0.020, 9), (0.80, 0.34, 0.30, 0.0, 0.020, 8), (0.98, 0.17, 0.14, 0.0, 0.015, 7))
+        else:
+            falda = ((0.10, 0.34, 0.31, 0.0, 0.055, 9), (0.30, 0.32, 0.29, 0.0, 0.055, 9), (0.55, 0.28, 0.25, 0.0, 0.050, 8), (0.80, 0.23, 0.20, 0.0, 0.040, 7), (0.98, 0.17, 0.14, 0.0, 0.025, 6))
+        perfil = falda + ((1.08, 0.150, 0.112, -0.002, 0.020, 6), (1.17, 0.152, 0.112, -0.003, 0.018, 5), (1.26, 0.158, 0.108, -0.003, 0.015, 5), (1.33, 0.160, 0.102, -0.002, 0.012, 5))
+        tela_torso = ropa.tela("vestido", c["sotana"], rugosidad=0.9, mugre=0.35, fuerza_trama=0.5); nombre_torso = "sotana"
     else:   # sotana: cae recta y ancha hasta el piso
         perfil = ((0.10, 0.285, 0.230, 0.0, 0.080, 9), (0.30, 0.262, 0.212, 0.0, 0.085, 9), (0.55, 0.238, 0.190, 0.0, 0.085, 9), (0.80, 0.210, 0.165, 0.0, 0.070, 8),
                   (1.00, 0.170, 0.130, 0.0, 0.055, 7), (1.15, 0.150, 0.112, 0.0, 0.040, 6), (1.26, 0.156, 0.106, -0.003, 0.030, 5), (1.33, 0.162, 0.100, -0.002, 0.022, 5))
@@ -105,8 +113,13 @@ def vestir_civil(cuerpo, loc, centro_cab, estilo="peon", poncho=False, colores=N
         if m is not None:
             rx = max(rx, m[2]); ry = max(ry, m[3])
         cy_c = m[1] if m is not None else cy
+        if estilo in ("vestido", "senora") and 1.02 < z < 1.30:
+            ry *= 1.24; cy_c -= 0.12 * ry       # el busto sobresale de la elipse medida: se agranda hacia el frente
         torso.append(((0.0, cy_c, z), rx, ry, 0.0, (extra, nl, z * 17.0 + z * 3.0)))
-    torso += [((0, 0.001, 1.360), 0.176, 0.102, 0.0), ((0, 0.002, 1.398), 0.138, 0.088, 0.0), ((0, 0.003, 1.432), 0.098, 0.075, 0.0), ((0, 0.003, 1.458), 0.067, 0.065, 0.0)]
+    if estilo in ("vestido", "senora"):     # hombros que bajan en pendiente y escote que se cierra sobre el cuello fino de la mujer
+        torso += [((0, 0.001, 1.360), 0.170, 0.100, 0.0), ((0, 0.002, 1.395), 0.126, 0.084, 0.0), ((0, 0.003, 1.425), 0.082, 0.068, 0.0), ((0, 0.003, 1.448), 0.060, 0.056, 0.0), ((0, 0.003, 1.468), 0.054, 0.052, 0.0)]
+    else:
+        torso += [((0, 0.001, 1.360), 0.176, 0.102, 0.0), ((0, 0.002, 1.398), 0.138, 0.088, 0.0), ((0, 0.003, 1.432), 0.098, 0.075, 0.0), ((0, 0.003, 1.458), 0.067, 0.065, 0.0)]
     saco = _ropa_tubo(nombre_torso, torso, tela_torso, lados=72, grosor=0.007, subdiv=1)
     arbol = _arbol(saco)
 
@@ -177,6 +190,11 @@ def vestir_civil(cuerpo, loc, centro_cab, estilo="peon", poncho=False, colores=N
         _ropa_tubo("cuello_blanco", [((0, 0.002, 1.450), 0.066, 0.064), ((0, 0.002, 1.482), 0.062, 0.060), ((0, 0.003, 1.502), 0.060, 0.058)], blanco, lados=24, grosor=0.005)
         esfera("corbata", (0, -0.066, 1.452), (0.026, 0.016, 0.024), t_faja, seg=14, anillos=8)
         esfera("corbata", (0, -0.070, 1.420), (0.016, 0.012, 0.034), t_faja, seg=14, anillos=8)
+    elif estilo in ("vestido", "senora"):
+        _ropa_tubo("cuello_sotana", [((0, 0.002, 1.440), 0.058, 0.056), ((0, 0.002, 1.462), 0.054, 0.052)], tela_torso, lados=24, grosor=0.004)
+        t_pano = ropa.tela("panuelo_m", c["faja"], rugosidad=0.9, mugre=0.3)
+        # pañuelo cruzado sobre los hombros (fichú): cubre la unión entre el cuello de la cabeza y el vestido
+        _ropa_tubo("panuelo", [((0, 0.002, 1.392), 0.150, 0.108), ((0, 0.002, 1.424), 0.104, 0.086), ((0, 0.002, 1.452), 0.070, 0.066), ((0, 0.002, 1.478), 0.060, 0.058)], t_pano, lados=40, grosor=0.006)
     else:       # sotana
         _ropa_tubo("cuello_sotana", [((0, 0.002, 1.455), 0.062, 0.060), ((0, 0.002, 1.490), 0.058, 0.056)], tela_torso, lados=24, grosor=0.005)
         _ropa_tubo("cuello_romano", [((0, 0.002, 1.482), 0.0595, 0.0575), ((0, 0.002, 1.496), 0.0590, 0.0570)], blanco, lados=24, grosor=0.004)

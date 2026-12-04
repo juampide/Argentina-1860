@@ -103,7 +103,7 @@ namespace Argentina1860
             public Manada manada;
             public Vector2 ofs, nido, casa;
             public float alerta, quieto, echado, vuelo, vueloT, comida, cuidado = 1;
-            public bool muerto, escondido, manso;
+            public bool muerto, escondido, manso, faenado;
             public float muertoT;
             public Animal presa;
             public Vector2 huidaDe;

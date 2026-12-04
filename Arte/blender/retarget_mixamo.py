@@ -47,10 +47,15 @@ f0, f1 = int(bpy.data.actions[-1].frame_range[0]), int(bpy.data.actions[-1].fram
 accion_src = [a for a in bpy.data.actions if a.users][-1]
 sc.frame_set(f0)
 src_h0 = (src.matrix_world @ src.pose.bones["mixamorig:Hips"].head)
+if "H0Z" in os.environ: src_h0 = Vector((src_h0.x, src_h0.y, float(os.environ["H0Z"])))
 escala = tgt.pose.bones["Hips"].head.z / max(1e-6, src_h0.z)
 if "ESCALA" in os.environ: escala = float(os.environ["ESCALA"])      # la carrera arranca agachada: su escala sale 17% mayor que la de la caminata (0,451), mismo esqueleto de Mixamo
 hips_rest = tgt.pose.bones["Hips"].head.copy()
-print("ESCALA", escala, "frames", f0, f1)
+# H0Z: altura de cadera de Mixamo DE PIE (metros de la escena). Sin esto la cadera del primer cuadro queda siempre a la altura de pie y los clips agachados
+# flotan; con esto, agachado = cadera baja de verdad, y las transiciones (agacharse/levantarse) encajan con agachado reposo.
+sc.frame_set(f1); _h1 = (src.matrix_world @ src.pose.bones["mixamorig:Hips"].head); sc.frame_set(f0)
+_z_final = _h1.z
+print("ESCALA", escala, "frames", f0, f1, "HIPS_SRC f0", tuple(round(c, 3) for c in src_h0), "f1", tuple(round(c, 3) for c in _h1))
 
 # huesos propios: acción nueva
 for pb in tgt.pose.bones: pb.rotation_mode = 'QUATERNION'
@@ -67,6 +72,11 @@ rest_mat = {b.name: tgt.matrix_world @ b.matrix_local for b in tgt.data.bones}
 rest_dir = {n: (m.to_3x3() @ Vector((0, 1, 0))).normalized() for n, m in rest_mat.items()}
 
 import os, math
+def dz_ajuste(f):
+    # ZFIN: altura de cadera (origen Mixamo) con la que debe terminar el clip, para que empalme con el siguiente; se llega suave en el último cuarto
+    if "ZFIN" not in os.environ or f1 == f0: return 0.0
+    u = (f - f0) / (f1 - f0); u = min(1.0, max(0.0, (u - 0.75) / 0.25)); u = u * u * (3 - 2 * u)
+    return (float(os.environ["ZFIN"]) - _z_final) * u
 grabado = {}
 altura_pie, cadera_x = {}, {}
 for f in range(f0, f1 + 1):
@@ -90,7 +100,9 @@ for f in range(f0, f1 + 1):
         if b.parent is None or b.parent.name not in posadas:
             if b.name == "Hips":
                 pos_s = src.matrix_world @ src.pose.bones[s].head
-                pos = hips_rest + Vector(((pos_s.x - src_h0.x) * escala, (pos_s.y - src_h0.y) * escala, (pos_s.z - src_h0.z) * escala))
+                pos = hips_rest + Vector(((pos_s.x - src_h0.x) * escala, (pos_s.y - src_h0.y) * escala, (pos_s.z + dz_ajuste(f) - src_h0.z) * escala))
+                if os.environ.get("NOXY"): pos.x = hips_rest.x; pos.y = hips_rest.y
+                if os.environ.get("NOZ"): pos.z = hips_rest.z
             else:
                 pos = rest_mat[b.name].translation
         else:
@@ -197,7 +209,19 @@ if K > 0:
         for n, (q, loc) in grabado[f].items():
             q0, l0 = grabado[f0][n]
             grabado[f][n] = (q.slerp(q0, w), loc.lerp(l0, w))
-if os.environ.get('QUITAR_ULTIMO'): f1 -= 1      # el último cuadro repite al primero: al repetir el clip se vería un tropiezo
+_BRAZOS = ("Shoulder", "UpperArm", "LowerArm", "Hand")
+if os.environ.get("VOLCAR_BRAZOS"):
+    # guarda la pose de brazos del primer cuadro de este clip (en JSON) para usarla en otro con BRAZOS_DE
+    import json
+    json.dump({n: list(q) for n, (q, loc) in grabado[f0].items() if n.startswith(_BRAZOS)}, open(os.environ["VOLCAR_BRAZOS"], "w"))
+if os.environ.get("BRAZOS_DE"):
+    # los brazos quedan fijos en la pose de otro clip (por ejemplo, agachado quieto): evita los brazos estirados hacia adelante de la caminata agachada
+    import json
+    _b = json.load(open(os.environ["BRAZOS_DE"]))
+    for f in range(f0, f1 + 1):
+        for n, q in _b.items():
+            if n in grabado[f]: grabado[f][n] = (Quaternion(q), grabado[f][n][1])
+if os.environ.get('QUITAR_ULTIMO'): f1 -= 1     # el último cuadro repite al primero: al repetir el clip se vería un tropiezo
 for f in range(f0, f1 + 1):
     for n, (q, loc) in grabado[f].items():
         pb = tgt.pose.bones[n]; pb.rotation_quaternion = q

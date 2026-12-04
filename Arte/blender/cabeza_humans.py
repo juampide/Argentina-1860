@@ -161,7 +161,8 @@ def vista_previa(cuerpo, info, nombre, z_corte=1.436):
     cuerpo.data.materials.clear()
     cuerpo.data.materials.append(mp)
     vg = cuerpo.vertex_groups.get("cabeza_hum") or cuerpo.vertex_groups.new(name="cabeza_hum")
-    vg.add([v.index for v in cuerpo.data.vertices if v.co.z > z_corte], 1.0, 'REPLACE')
+    # como en el exportador: la piel del cuello y del pecho se descarta (la ropa la tapa), así no asoma el borde irregular del cuerpo
+    vg.add([v.index for v in cuerpo.data.vertices if v.co.z > z_corte or (v.co.z > 1.20 and abs(v.co.x) < 0.14)], 1.0, 'REPLACE')
     mod = cuerpo.modifiers.new("sin_cabeza", 'MASK')
     mod.vertex_group = "cabeza_hum"
     mod.invert_vertex_group = True

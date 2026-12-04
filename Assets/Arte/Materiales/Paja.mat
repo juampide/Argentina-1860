@@ -26,11 +26,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 231e4987e74ba4398b8264075a5c4150, type: 3}
+        m_Texture: {fileID: 2800000, guid: 71538d955ea68e647b33d8ff2b6d19ef, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 686435ce4bf6949b6914b836270c254d, type: 3}
+        m_Texture: {fileID: 2800000, guid: 01e780826a0389d41a8d34a1385d815b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -103,9 +103,11 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Grietas: 0
+    - _Mece: 0
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
+    - _Pisable: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
@@ -117,6 +119,7 @@ Material:
     - _SrcBlendAlpha: 1
     - _Suciedad: 1
     - _Surface: 0
+    - _Ventana: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _Xray: 0

@@ -12,7 +12,7 @@ namespace Argentina1860
     /// </summary>
     public class Aire : MonoBehaviour
     {
-        ParticleSystem pelusas, motas, bichitos, niebla;
+        ParticleSystem pelusas, motas, bichitos, niebla, hojas;
         Transform foco;
 
         void Start()
@@ -39,6 +39,17 @@ namespace Argentina1860
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
                       new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.15f), new GradientAlphaKey(0.1f, 0.35f), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0.05f, 0.75f), new GradientAlphaKey(0.9f, 0.88f), new GradientAlphaKey(0, 1) });
             col.color = g;
+
+            // hojas secas y semillas que el viento arrastra cerca del suelo, dando vueltas
+            hojas = Particulas.Crear("hojas al viento", transform, Vector3.zero, 80, 9, new Vector2(0.07f, 0.13f), new Color(0.62f, 0.5f, 0.28f, 1f));
+            Caja(hojas, new Vector3(50, 2.5f, 50));
+            Ruido(hojas, 0.6f, 0.4f);
+            var rh = hojas.rotationOverLifetime; rh.enabled = true; rh.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+            var ch = hojas.colorOverLifetime; ch.enabled = true;
+            var gh = new Gradient();
+            gh.SetKeys(new[] { new GradientColorKey(new Color(0.7f, 0.55f, 0.28f), 0), new GradientColorKey(new Color(0.5f, 0.38f, 0.2f), 1) },
+                       new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.1f), new GradientAlphaKey(1, 0.85f), new GradientAlphaKey(0, 1) });
+            ch.color = gh;
 
             niebla = Particulas.Crear("niebla baja", transform, Vector3.zero, 60, 22, new Vector2(9, 16), new Color(0.82f, 0.84f, 0.84f, 0.16f));
             Caja(niebla, new Vector3(90, 0.6f, 90));
@@ -75,6 +86,11 @@ namespace Argentina1860
             pelusas.transform.position = p + new Vector3(-v.x * 15, 2.5f, -v.y * 15);   // nacen del lado de donde viene el viento
             Emitir(pelusas, 7 * (1 - noche) * seco * (0.3f + v.magnitude));
             Viento(pelusas, v, 5, 0.15f);
+
+            // las hojas solo andan cuando hay viento de verdad y el suelo no está mojado
+            hojas.transform.position = p + new Vector3(-v.x * 20, 1.2f, -v.y * 20);
+            Emitir(hojas, 5 * Mathf.Clamp01(v.magnitude - 0.15f) * 2.5f * seco);
+            Viento(hojas, v, 7, 0.1f);
 
             motas.transform.position = p + new Vector3(0, 1.8f, 0);
             float sol = (1 - noche) * Mathf.Clamp01(1 - Ambiente.TiempoNubes * 1.2f);

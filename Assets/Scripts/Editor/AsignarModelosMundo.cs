@@ -15,7 +15,11 @@ namespace Argentina1860
         {
             ("anacleto", "Domador"),       // Don Roque Quiñones, domador y payador, viejo y barbudo
             ("celestino", "Estanciero"),   // Don Vicente Larralde, dueño de La Soledad
-            ("cipriano", null),            // Doña Petrona: mujer, sin modelo todavía
+            ("cipriano", "Paisana3"),      // Doña Petrona Silva
+            ("carmen", "Carmen"),          // Carmen Larralde, señora con miriñaque
+            ("mercedes", "Mercedes"),      // Doña Matilde Garmendia, señora con miriñaque
+            ("casiana", "Paisana1"),       // Jacinta Molina
+            ("juana", "Paisana2"),         // Juana Benítez
             ("fermin", "Capataz"),         // Anselmo Lucero, capataz
             ("isidro", "Pulpero"),         // Don Ramón Peralta, pulpero
             ("lorenzo", "Peon2"),
@@ -30,7 +34,11 @@ namespace Argentina1860
         {
             "Peon1", "PeonPoncho", "Peon2", "Peon3", "Capataz", "Carretero", "Baqueano", "Domador",
             "SoldadoRaso1", "SoldadoRaso2", "SoldadoRaso3", "SoldadoRaso4", "SoldadoVeterano", "Cabo",
+            "Paisana1", "Paisana2", "Paisana3", "Paisana4", "Carmen", "Mercedes",
         };
+
+        // las mujeres son algo más bajas que los hombres
+        static bool EsMujer(string modelo) => modelo.StartsWith("Paisana") || modelo == "Carmen" || modelo == "Mercedes";
 
         [InitializeOnLoadMethod]
         static void Automatico() => EditorApplication.delayCall += () => { if (!Application.isPlaying) Asignar(false); };
@@ -51,7 +59,7 @@ namespace Argentina1860
                 if (ficha.modeloBlender != null && !forzar) continue;
                 var so = new SerializedObject(ficha);
                 so.FindProperty("modeloBlender").objectReferenceValue = modelo;
-                so.FindProperty("escalaModelo").floatValue = 1.10f;
+                so.FindProperty("escalaModelo").floatValue = EsMujer(m) ? 1.02f : 1.10f;
                 so.ApplyModifiedProperties();
                 EditorUtility.SetDirty(ficha);
                 n++;
@@ -88,7 +96,7 @@ namespace Argentina1860
                     fa.id = nombre.ToLower(); fa.nombre = nombre; fa.lugar = "";
                     AssetDatabase.CreateAsset(fa, ruta);
                 }
-                fa.modeloBlender = mod; fa.escalaModelo = 1.10f;
+                fa.modeloBlender = mod; fa.escalaModelo = EsMujer(nombre) ? 1.02f : 1.10f;
                 EditorUtility.SetDirty(fa);
                 n++;
             }

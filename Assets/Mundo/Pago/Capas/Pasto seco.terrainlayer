@@ -7,17 +7,17 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Pasto seco
-  m_DiffuseTexture: {fileID: 2800000, guid: 339e7c3d65a87460c9d19493219b83d8, type: 3}
-  m_NormalMapTexture: {fileID: 2800000, guid: dc7307f6c39e041d9a52e34868db1d87, type: 3}
+  m_DiffuseTexture: {fileID: 2800000, guid: 7abc96d89e79e9b4b84df30c3df9c87e, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 5c65b287039535548a87aa7fc0d5547a, type: 3}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 5, y: 5}
+  m_TileSize: {x: 7, y: 7}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 0
-  m_NormalScale: 1.7
+  m_Smoothness: 0.1
+  m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
-  m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}
+  m_DiffuseRemapMax: {x: 1.3, y: 1.12, z: 0.55, w: 1}
   m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_MaskMapRemapMax: {x: 1, y: 1, z: 1, w: 1}
   m_SmoothnessSource: 1

@@ -255,8 +255,10 @@ namespace Argentina1860
             // al amanecer la niebla baja se cierra (y más si llovió)
             float madrugada = Mathf.Clamp01(1 - Mathf.Abs(hora - 6.3f) / 2.2f) * nieblaMatinal * (0.5f + 0.5f * Mathf.Max(humedad, 1 - viento));
             Madrugada = madrugada;
-            RenderSettings.fogStartDistance = Mathf.Lerp(Mathf.Lerp(nieblaIni0, 30, madrugada), 40, lluvia);
-            RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Lerp(nieblaFin0, 420, madrugada), 600, lluvia) * (viento > 0.8f && humedad < 0.2f ? 0.75f : 1);   // el pampero levanta tierra
+            // neblina de aire de día: empieza cerca y crece de a poco con la distancia (perspectiva atmosférica), no solo en el horizonte
+            const float BRUMA_INI = 22f, BRUMA_FIN = 800f;
+            RenderSettings.fogStartDistance = Mathf.Lerp(Mathf.Lerp(BRUMA_INI, 30, madrugada), 40, lluvia);
+            RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Lerp(BRUMA_FIN, 420, madrugada), 600, lluvia) * (viento > 0.8f && humedad < 0.2f ? 0.75f : 1);   // el pampero levanta tierra
             nb = Color.Lerp(nb, new Color(0.78f, 0.8f, 0.8f) * Mathf.Lerp(0.3f, 1, dia), madrugada * 0.6f);
             RenderSettings.fogColor = nb;
             ActualizarCielo(haciaSol, dia, bajo, cubierto, nb);

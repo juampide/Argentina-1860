@@ -109,6 +109,23 @@ _civil("Peon1", "Peon2", dict(seed=37, anc=_M, tono=0.40, edad=0.18, pelo="Gauch
 _civil("Peon1", "Peon3", dict(seed=38, anc=_T, tono=0.30, edad=0.20, pelo="Peinado", barba=None, color="castano_oscuro"))
 _civil("Levita1", "Viajero", dict(seed=39, anc=_E, edad=0.44, pelo="Entradas", barba="Patillas+Manubrio", color="canoso"))
 
+# mujeres (cuerpo femenino de la base, cabeza de Humans con sexo="f"). civil: "vestido" (paisana) o "senora" (miriñaque). sin barba ni bigote.
+def _mujer(nuevo, humans, civil, **cambios):
+    p = dict(PRESETS["Peon1"]); p.update(cambios)
+    for k in ("bigote", "barba_mh", "poncho", "sombrero", "botas_altas", "uniforme"): p.pop(k, None)
+    p["humans"] = dict(humans, sexo="f", barba=None, cejas=humans.get("cejas", "Thin")); p["sexo"] = "f"; p["civil"] = civil; p["contextura"] = 1.0
+    PRESETS[nuevo] = p
+
+
+_mujer("MujerPrueba", dict(seed=51, anc=_M, tono=0.34, edad=0.22, pelo="RodeteBajo", color="castano_oscuro"), "desnudo")
+# señoras (miriñaque) y paisanas (vestido recto con pañuelo); colores de vestido en sRGB
+_mujer("Carmen", dict(seed=52, anc=_E, edad=0.24, pelo="RodeteAlto", color="castano_oscuro"), "senora", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.16, 0.26, 0.30), saco=(0.16, 0.26, 0.30), faja=(0.80, 0.76, 0.68)))
+_mujer("Mercedes", dict(seed=53, anc=_E, edad=0.46, pelo="RodeteBajo", color="canoso"), "senora", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.30, 0.08, 0.10), saco=(0.30, 0.08, 0.10), faja=(0.12, 0.10, 0.10)))
+_mujer("Paisana1", dict(seed=54, anc=_M, tono=0.40, edad=0.20, pelo="Trenza", color="negro"), "vestido", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.50, 0.38, 0.26), saco=(0.60, 0.55, 0.45), faja=(0.55, 0.12, 0.10)))
+_mujer("Paisana2", dict(seed=55, anc=_T, tono=0.30, edad=0.30, pelo="ColaTrenza", color="castano_oscuro"), "vestido", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.22, 0.30, 0.42), saco=(0.62, 0.58, 0.50), faja=(0.35, 0.35, 0.38)))
+_mujer("Paisana3", dict(seed=56, anc=_M, tono=0.44, edad=0.44, pelo="RodeteBajo", color="canoso"), "vestido", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.20, 0.17, 0.15), saco=(0.45, 0.42, 0.38), faja=(0.10, 0.10, 0.11)))
+_mujer("Paisana4", dict(seed=57, anc=_T, tono=0.26, edad=0.24, pelo="Bucles", color="negro"), "vestido", cuello_dz=0.005, cabeza_dy=0.045, colores_grupos=dict(sotana=(0.40, 0.22, 0.18), saco=(0.68, 0.64, 0.56), faja=(0.50, 0.40, 0.12)))
+
 
 # colores de ropa propios (sRGB) para que los civiles no se parezcan entre sí
 def _ropa(nombre, **grupos):
@@ -163,15 +180,17 @@ def construir(nombre, p):
     if hum and "--sincabeza" not in sys.argv:
         import cabeza_humans
         cabeza_humans.generar(nombre, hum)
-    cuerpo, mr, oL, oR = cara.preparar()
+    mujer = p.get("sexo", "m") == "f"
+    cuerpo, mr, oL, oR = cara.preparar("f" if mujer else "m")
     c = p.get("contextura", 1.0)
-    ropa.adelgazar(cuerpo, factor_x=0.78 + (c - 1.0) * 1.2, factor_y=0.86 + (c - 1.0) * 0.9)
+    if not mujer:
+        ropa.adelgazar(cuerpo, factor_x=0.78 + (c - 1.0) * 1.2, factor_y=0.86 + (c - 1.0) * 0.9)
     info_hum = None
     if hum:
         import cabeza_humans
         mr.levels = 2; mr.render_levels = 2
         dz_cab = p.get("cabeza_dz", 0.025)       # la cabeza de Humans sube un poco para dejar ver el cuello
-        info_hum = cabeza_humans.injertar(cuerpo, nombre, oL, oR, z_corte=1.436 + dz_cab, dz=dz_cab)
+        info_hum = cabeza_humans.injertar(cuerpo, nombre, oL, oR, z_corte=1.436 + dz_cab, dz=dz_cab, dy=p.get("cabeza_dy", 0.0))
         base = tuple(max(0.0, min(1.0, v)) ** 2.2 for v in info_hum["tono"])
         loc = cuerpo.matrix_world.inverted() @ ((oL.matrix_world.translation + oR.matrix_world.translation) / 2)
         loc.z += dz_cab
@@ -204,7 +223,9 @@ def construir(nombre, p):
     mr.levels = 1
     bpy.context.view_layer.update()
     previos = set(bpy.data.objects)
-    if p.get("civil"):
+    if p.get("civil") == "desnudo":
+        pass                    # solo el cuerpo (pruebas)
+    elif p.get("civil"):
         import civil
         civil.vestir_civil(cuerpo, loc, centro_cab, estilo=p["civil"], poncho=p.get("poncho", False), colores=p.get("colores_ropa"), sombrero=p.get("sombrero", False), botas_altas=p.get("botas_altas", False))
     else:

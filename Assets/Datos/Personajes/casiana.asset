@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 5
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.2901961, g: 0.22745098, b: 0.3529412, a: 1}
     ropa2: {r: 0.84705883, g: 0.7882353, b: 0.65882355, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 0.95
     contextura: 1
     variante: 3
+  modeloBlender: {fileID: 919132149155446097, guid: c4c7e2aa60f7d694da05ee31df2b7691, type: 3}
+  escalaModelo: 1.02
+  conversacionCine: 0
   lineas:
   - "Ten\xE9s cara de cansado. Si te duele algo, tengo yuyos para todo, menos para los males del alma."
   - No me gustan los uniformes ni los papeles. Los de la autoridad siempre llegan cuando ya es tarde.

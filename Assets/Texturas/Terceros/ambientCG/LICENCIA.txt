@@ -1,0 +1,5 @@
+Texturas de ambientCG (https://ambientcg.com), licencia Creative Commons CC0 1.0 Universal (dominio público).
+Uso comercial permitido, sin atribución obligatoria. Texto oficial: https://docs.ambientcg.com/license/
+Descargadas en resolución 2K-JPG. Se conservan solo Color, NormalGL (OpenGL, la que usa Unity) y Roughness, recomprimidas a JPG calidad 82.
+Materiales: Ground087, Ground109, Ground110, Ground111 (suelo); Grass004, Grass005 (pasto); Clay006, Clay008, Plaster007 (adobe y revoque);
+ThatchedRoof001A, ThatchedRoof002A (techo de paja); Planks037A, WoodSiding005 (madera).

@@ -14,6 +14,37 @@ namespace Argentina1860
         static string Verde(float h, float s, float l) => Conv.Clave(Conv.HSL(h, s, l));
         static Vector3 v(float x, float y, float z) => new Vector3(x, y, z);
 
+        /// Racimos de hojas sobre la copa: muchos bultos chicos de verde distinto (más claro arriba, más oscuro abajo) que rompen la silueta
+        /// de "pelota facetada" y le dan volumen y variación de color, como el follaje real.
+        static void Follaje(Nodo n, Vector3 centro, Vector3 radios, int cantidad, float h, float s, float l, int sem, float tam = 0.42f)
+        {
+            for (int i = 0; i < cantidad; i++)
+            {
+                float a = Hash(sem * 31 + i * 7) * 6.2832f;
+                float u = Hash(sem * 17 + i * 13) * 2f - 1f;                 // altura relativa en la copa (-1 abajo, 1 arriba)
+                float rr = Mathf.Sqrt(1f - u * u) * (0.75f + 0.35f * Hash(sem * 5 + i * 3));
+                var pos = centro + new Vector3(Mathf.Cos(a) * rr * radios.x, u * radios.y, Mathf.Sin(a) * rr * radios.z);
+                float k = tam * (0.7f + 0.6f * Hash(sem * 11 + i * 19));
+                float luz = l + 0.07f * u + (Hash(sem * 3 + i * 29) - 0.5f) * 0.07f;
+                luz = Mathf.Round(luz / 0.05f) * 0.05f;                       // pocos verdes distintos: así el árbol sigue con pocos materiales
+                n.Pieza(ICO, Verde(h, s, Mathf.Clamp01(luz)), pos, default, new Vector3(radios.x * k, radios.y * k * 1.1f, radios.z * k));
+            }
+        }
+
+        /// Versión de prueba con follaje más rico (solo la tala por ahora). No la usa el terreno: se prueba como objeto suelto (menú "Árbol de prueba").
+        public static Nodo EspecieRica(string nombre)
+        {
+            var n = Especie(nombre);
+            if (nombre == "tala")
+            {
+                Follaje(n, v(0, 2.6f, 0), v(1.7f, 0.9f, 1.7f), 38, 0.22f, 0.38f, 0.34f, 1, 0.5f);
+                Follaje(n, v(0.5f, 3.1f, 0.2f), v(1.1f, 0.6f, 1.1f), 14, 0.23f, 0.4f, 0.38f, 2, 0.5f);
+            }
+            return n;
+        }
+
+        static float Hash(int x) { float f = Mathf.Sin(x * 12.9898f) * 43758.5453f; return f - Mathf.Floor(f); }
+
         public static readonly string[] ESPECIES = { "ombu", "tala", "espinillo", "coronillo", "sauce", "ceibo", "cortadera" };
 
         public static Nodo Especie(string nombre)

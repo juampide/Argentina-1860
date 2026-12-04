@@ -14,6 +14,13 @@ namespace Argentina1860
     {
         const string OBJETOS = "Assets/Resources/" + Catalogo.CARPETA_OBJETOS, RECETAS = "Assets/Resources/" + Catalogo.CARPETA_RECETAS;
 
+        // si faltan las fichas de la faena (sebo, matambre), se crean solas al abrir el proyecto
+        [InitializeOnLoadMethod]
+        static void CrearSiFaltan()
+        {
+            EditorApplication.delayCall += () => { if (!File.Exists(OBJETOS + "/sebo.asset")) Crear(); };
+        }
+
         [MenuItem("Argentina 1860/Economía/Crear las fichas que falten")]
         public static void Crear()
         {
@@ -34,6 +41,10 @@ namespace Argentina1860
             Obj("anzuelo", "Anzuelo", TipoObjeto.Herramienta, 0.01f, 2, vende: true, desc: "Anzuelo de hierro traído de Buenos Aires. Si se corta la línea, se pierde.");
             Obj("lombrices", "Lombrices", TipoObjeto.Carnada, 0.02f, 0, cat: "carnada", desc: "Se juntan removiendo el barro de la orilla. La carnada de los pobres.");
             Obj("achuras", "Achuras", TipoObjeto.Carnada, 0.4f, 1, cat: "carnada", vende: true, desc: "Tripas y desperdicio de la carneada. A las tarariras y a los bagres les encantan.");
+
+            // ---------- faena (ver Docs/guion/faena.md) ----------
+            Obj("sebo", "Sebo", TipoObjeto.Material, 1.5f, 4, compra: true, desc: "Grasa blanca de la riñonada, todavía tibia y pegajosa. Para velas, jabón y engrasar cuero.");
+            Obj("matambre", "Matambre", TipoObjeto.Comida, 1.5f, 6, compra: true, alimenta: 0.35f, desc: "El corte de entre el cuero y las costillas. Crudo, recién sacado.", comer: "Te comiste el matambre. Lo tuyo te costó, pero estaba bueno, y eso es lo que más te perturba.");
 
             //   id, nombre, peso, precio, laguna, arroyo, abundancia, fuerza, hora
             Pez("mojarra", "Mojarra", 0.05f, 1, true, true, 2.4f, 0.1f, HoraPesca.Siempre, cat: "carnada", desc: "Pescadito plateado que pica de a montones. No se vende: sirve de carnada.");

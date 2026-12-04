@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using DepthOfField = UnityEngine.Rendering.Universal.DepthOfField;
+using DepthOfFieldMode = UnityEngine.Rendering.Universal.DepthOfFieldMode;
 
 namespace Argentina1860
 {
@@ -109,6 +111,7 @@ namespace Argentina1860
             cine.transform.SetParent(transform, false);
             cine.CopyFrom(baseCam);
             cine.orthographic = false;
+            cine.nearClipPlane = 0.1f;
             cine.enabled = false;
             var d0 = baseCam.GetUniversalAdditionalCameraData();
             var d1 = cine.GetUniversalAdditionalCameraData();
@@ -133,6 +136,8 @@ namespace Argentina1860
         {
             activa = false;
             cine.enabled = false;
+            if (volumenFoco != null) volumenFoco.weight = 0;
+            if (contraluz != null) contraluz.enabled = false;
             cine.tag = "Untagged";
             baseCam.tag = tagOriginal;
             baseCam.enabled = true;
@@ -205,7 +210,8 @@ namespace Argentina1860
                 }
                 case Plano.Medio:
                 {
-                    pos = oyente.position + haciaOyente * 1.05f + der * lado * 0.5f + Vector3.up * (Ojos(oyente) + 0.05f);
+                    // sobre el hombro del que escucha, a distancia suficiente para que su cabeza no llene la pantalla ni lo atraviese la cámara
+                    pos = oyente.position + haciaOyente * 1.75f + der * lado * 0.6f + Vector3.up * (Ojos(oyente) + 0.12f);
                     foco = quien.position + Vector3.up * (Ojos(quien) - 0.1f);
                     fov = FOV_MEDIO;
                     break;
@@ -223,7 +229,63 @@ namespace Argentina1860
             var mira = foco + Vector3.down * (p == Plano.General ? 0.5f : p == Plano.Medio ? 0.3f : 0.12f);
             cine.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(mira - pos));
             cine.fieldOfView = fov;
+            Enfocar(p, Vector3.Distance(pos, quien.position + Vector3.up * (Ojos(quien) - 0.05f)));
+            Contraluz(cine.transform.forward);
             return true;
+        }
+
+        // ---------- contraluz: luz de borde cálida solo sobre los personajes, para despegarlos del fondo ----------
+        Light contraluz;
+
+        void Contraluz(Vector3 haciaDondeMira)
+        {
+            if (contraluz == null)
+            {
+                var go = new GameObject("Contraluz de diálogo");
+                go.transform.SetParent(transform, false);
+                contraluz = go.AddComponent<Light>();
+                contraluz.type = LightType.Directional;
+                contraluz.color = new Color(1f, 0.80f, 0.58f);
+                contraluz.intensity = 0.7f;
+                contraluz.shadows = LightShadows.None;
+                int m = LayerMask.GetMask("Personaje");
+                contraluz.cullingMask = m != 0 ? m : ~0;
+            }
+            contraluz.enabled = true;
+            // viene desde atrás de los personajes (hacia la cámara), de arriba y un poco de costado
+            var dir = (-Plana(haciaDondeMira).normalized * 0.9f + Vector3.down * 0.45f).normalized;
+            dir = Quaternion.AngleAxis(25f * lado, Vector3.up) * dir;
+            contraluz.transform.rotation = Quaternion.LookRotation(dir);
+        }
+
+        // ---------- desenfoque de cámara (profundidad de campo) ----------
+        UnityEngine.Rendering.Volume volumenFoco;
+        DepthOfField profundidad;
+
+        void ArmarFoco()
+        {
+            var go = new GameObject("Desenfoque de diálogo");
+            go.transform.SetParent(transform, false);
+            volumenFoco = go.AddComponent<UnityEngine.Rendering.Volume>();
+            volumenFoco.isGlobal = true; volumenFoco.priority = 50; volumenFoco.weight = 0;
+            var perfil = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            profundidad = perfil.Add<DepthOfField>(true);
+            // Gaussiano: desenfoca todo lo que está más lejos que el que habla (más seguro que el bokeh, que no se veía)
+            profundidad.mode.Override(DepthOfFieldMode.Gaussian);
+            profundidad.gaussianMaxRadius.Override(1.5f);
+            profundidad.highQualitySampling.Override(true);
+            volumenFoco.profile = perfil;
+        }
+
+        /// El que habla queda nítido y el fondo (árboles, ranchos, horizonte) se desenfoca; más fuerte cuanto más cerrado el plano.
+        void Enfocar(Plano p, float distancia)
+        {
+            if (volumenFoco == null) ArmarFoco();
+            volumenFoco.weight = 1;
+            // nítido hasta un poco detrás del que habla; de ahí al fondo se va borrando (en el plano general, más lejos)
+            float ini = distancia + (p == Plano.General ? 3.5f : 0.8f);
+            profundidad.gaussianStart.Override(ini);
+            profundidad.gaussianEnd.Override(ini + (p == Plano.General ? 10f : 5f));
         }
 
         /// Que no haya una pared o un tronco entre el foco y la cámara, ni la cámara bajo el suelo.

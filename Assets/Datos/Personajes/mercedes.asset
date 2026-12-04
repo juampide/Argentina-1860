@@ -22,6 +22,7 @@ MonoBehaviour:
     peinado: 0
     barba: 0
     bigote: 0
+    expresion: 0
     ropa: {r: 0.35686275, g: 0.43529412, b: 0.3529412, a: 1}
     ropa2: {r: 0.9372549, g: 0.9019608, b: 0.8392157, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
@@ -35,6 +36,9 @@ MonoBehaviour:
     escala: 1
     contextura: 1.08
     variante: 1
+  modeloBlender: {fileID: 919132149155446097, guid: f035bb4a48697df448a8845aeeb25f41, type: 3}
+  escalaModelo: 1.02
+  conversacionCine: 0
   lineas:
   - "Pas\xE1, pas\xE1, que ten\xE9s cara de no haber probado bocado. Siempre sobra algo de guiso para los peones."
   - "Mi marido es duro, pero no es mal hombre. Lo preocupan m\xE1s las deudas que los peones."

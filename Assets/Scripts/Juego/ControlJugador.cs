@@ -45,7 +45,11 @@ namespace Argentina1860
         public bool Corriendo { get; private set; }
         /// Otro sistema mueve el cuerpo (sentado en el fogón, agachado juntando): no se pisa con la animación de caminar.
         public bool AnimaOtro { get; set; }
-        /// El modelo del personaje (para animarlo desde afuera).
+        /// Va agachado (tecla C).
+        public bool Agachado { get; private set; }
+        /// Solo puede girar sobre sí mismo (apuntando con el arco).
+        public bool SoloGirar { get; set; }
+        float tTransAgacho; string nombreTrans;        /// El modelo del personaje (para animarlo desde afuera).
         public ModeloPersonaje Personaje => modelo;
 
         void Awake()
@@ -121,6 +125,18 @@ namespace Argentina1860
             }
             if (!Bloqueado && EntradaPrueba is Vector2 ep) { ix = ep.x; iz = ep.y; corre = CorrerPrueba; }
 
+            // C: agacharse / levantarse (camina más despacio, no corre)
+            if (!Bloqueado && Montura == null && !AnimaOtro && kb != null && kb.cKey.wasPressedThisFrame)
+            {
+                Agachado = !Agachado;
+                string clipT = Agachado ? "Agacharse" : "Levantarse";
+                var an = modelo.Anim;
+                tTransAgacho = an != null && Agachado == false && an.HayClip(clipT) ? an.DuracionClip(clipT) : 0f;
+                nombreTrans = clipT;
+            }
+            if (Montura != null) Agachado = false;
+            if (Agachado) corre = false;
+
             bool hay = ix != 0 || iz != 0;
             var dir = Vector3.zero;
             if (hay)
@@ -137,10 +153,16 @@ namespace Argentina1860
 
             var mov = Vector3.zero;
             Corriendo = hay && corre;
-            if (hay)
+            if (SoloGirar)
+            {
+                // apuntando: no se mueve del lugar, solo gira (más despacio, para afinar la puntería)
+                if (hay) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 110f * dt);
+                vel = 0; hay = false;
+            }
+            else if (hay)
             {
                 // con hambre o cansancio no da para correr (Partida.FactorCorrer baja hasta dejarlo caminando)
-                float v = corre ? Mathf.Lerp(velocidad, velocidadCorrer, Partida.FactorCorrer) : velocidad;
+                float v = corre ? Mathf.Lerp(velocidad, velocidadCorrer, Partida.FactorCorrer) : velocidad * (Agachado ? 0.4f : 1f);
                 mov = dir * v * dt;
                 if (bloquearAgua)
                 {
@@ -157,7 +179,13 @@ namespace Argentina1860
 
             vy = cc.isGrounded ? -2f : vy - 20f * dt;
             cc.Move(mov + Vector3.up * vy * dt);
-            if (!AnimaOtro) modelo.Anim?.Animar(andar, vel);
+            if (!AnimaOtro)
+            {
+                var an = modelo.Anim;
+                if (an != null && tTransAgacho > 0f) { tTransAgacho -= dt; an.Reproducir(nombreTrans); }
+                else if (an != null && Agachado && an.HayClip("AgachadoReposo")) an.Reproducir(hay && an.HayClip("AgachadoCaminar") ? "AgachadoCaminar" : "AgachadoReposo");
+                else an?.Animar(andar, vel);
+            }
         }
 
         /// A caballo: el caballo va siempre hacia adelante y gira hacia donde apuntan las teclas, más despacio cuanto

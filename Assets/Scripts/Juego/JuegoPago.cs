@@ -117,6 +117,18 @@ namespace Argentina1860
                     misionTexto = "Arreá las 5 vacas al corral y cerrá la tranquera.";
                 });
             }
+            if (id == "nicasio" && Faena.Instancia != null)
+            {
+                // Santos: la faena (Docs/guion/faena.md). La primera vez avisa que no es lindo.
+                var l = Faena.Instancia.VecesHecha == 0
+                    ? new[]
+                    {
+                        "Hoy hay que carnear un novillo flaco que no aguanta el invierno. Vení, que te muestro cómo se saca un cuero entero.",
+                        "Te aviso: la primera vez no es lindo. Nadie te lo va a hacer más fácil, pero yo estoy al lado.",
+                    }
+                    : new[] { "¿Otra vez con el cuchillo? Dale, que hay un novillo esperando." };
+                return (l, () => Faena.Instancia.Iniciar(this, n));
+            }
             if (id == "isidro")
             {
                 var l = pulperiaVista
@@ -356,7 +368,7 @@ namespace Argentina1860
             var kb = Keyboard.current;
             bool Tecla(Key k) => kb != null && kb[k].wasPressedThisFrame;
             bool e = Tecla(Key.E);
-            if (Oficios.Ocupado) return;   // pescando, cocinando o con el morral abierto
+            if (Oficios.Ocupado || Faena.Ocupado) return;   // pescando, cocinando, con el morral abierto o faenando
 
             if (tienda) { if (e || Tecla(Key.Escape)) CerrarTienda(); return; }
             if (hablando != null)
@@ -373,13 +385,14 @@ namespace Argentina1860
             float mejor = DISTANCIA_HABLAR;
             foreach (var n in npcs)
             {
-                if (n == null) continue;
+                if (n == null || n.Muerto) continue;
                 float d = Vector2.Distance(new Vector2(n.transform.position.x, n.transform.position.z), new Vector2(p.x, p.z));
                 if (d < mejor) { mejor = d; cercano = n; }
             }
             cercaTranquera = cercano == null && fauna != null && fauna.Rodeo != Vector2.zero && Vector3.Distance(fauna.Tranq.PosUnity, p) < 5.5f;
             if (e && cercano != null) Abrir(cercano);
             else if (e && cercaTranquera) fauna.AlternarTranquera();
+            else if (e && FaenaRapida.Intentar(this, fauna, jugador)) { }
         }
 
         // ---------- HUD provisorio ----------

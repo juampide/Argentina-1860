@@ -4,14 +4,21 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 from mathutils import Vector
 
-def preparar():
-    """Deja solo el cuerpo masculino realista y sus ojos; devuelve (cuerpo, multires, ojoL, ojoR)."""
-    conservar = {"GEO-body_male_realistic", "GEO-body_male_realistic.eye.L", "GEO-body_male_realistic.eye.R"}
+def preparar(sexo="m"):
+    """Deja solo el cuerpo realista (masculino, o femenino con sexo="f") y sus ojos; devuelve (cuerpo, multires, ojoL, ojoR)."""
+    base = "GEO-body_female_realistic" if sexo == "f" else "GEO-body_male_realistic"
+    conservar = {base, base + ".eye.L", base + ".eye.R"}
     for o in list(bpy.data.objects):
         if o.name not in conservar: bpy.data.objects.remove(o, do_unlink=True)
-    cuerpo = bpy.data.objects["GEO-body_male_realistic"]
+    cuerpo = bpy.data.objects[base]
     mr = [m for m in cuerpo.modifiers if m.type == 'MULTIRES'][0]
-    return cuerpo, mr, bpy.data.objects["GEO-body_male_realistic.eye.L"], bpy.data.objects["GEO-body_male_realistic.eye.R"]
+    oL, oR = bpy.data.objects[base + ".eye.L"], bpy.data.objects[base + ".eye.R"]
+    if sexo == "f":
+        # la base femenina mide 1,641 m contra 1,684 del hombre: se estira 2,6 % en altura para que ojos, cuello, hombros y cadera caigan donde los espera el resto de la fábrica
+        for v in cuerpo.data.vertices: v.co.z *= 1.026
+        for o in (oL, oR): o.location.z *= 1.026
+        bpy.context.view_layer.update()
+    return cuerpo, mr, oL, oR
 
 LID_UP, LID_DN = 0.0055, 0.0025
 

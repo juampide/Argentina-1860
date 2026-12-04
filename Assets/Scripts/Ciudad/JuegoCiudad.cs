@@ -355,6 +355,7 @@ namespace Argentina1860
             float mejor = 4.5f;
             foreach (var n in npcs)
             {
+                if (n == null || n.Muerto) continue;
                 float d = Vector2.Distance(new Vector2(n.transform.position.x, n.transform.position.z), new Vector2(pu.x, pu.z));
                 if (d < mejor) { mejor = d; cercano = n; }
             }
