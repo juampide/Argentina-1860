@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 793d045adf8fd4154b978996577d31eb, type: 3}
+  m_Name: siega
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.FichaChanga
+  id: siega
+  nombre: Siega del trigo
+  tipo: 0
+  patron: {fileID: 11400000, guid: ce9867b43d3e74c1296c2f0a925263b0, type: 2}
+  tareas: 10
+  segundosPorTarea: 5
+  horasParaVolver: 20
+  jornal: 12
+  habilidad: siega
+  nivelInicial: 3
+  xpPorTarea: 0.5
+  alOfrecer:
+  - "El trigal de Don Vicente ya est\xE1 dorado. Agarr\xE1 la hoz y empez\xE1 por la orilla que mira a las casas, donde est\xE1 la estaca."
+  - "Gallego: Segar s\xE9, se\xF1or. En mi tierra no hac\xEDa otra cosa en verano."
+  - "\xBFAh, s\xED? Vamos a ver. Diez gavillas y te pago el jornal."
+  alCobrar:
+  - "Mir\xE1 vos, el Gallego. Para las vacas no serv\xEDs, pero con la hoz sos un rayo."
+  - "Tom\xE1 lo tuyo. Ma\xF1ana hay m\xE1s trigo."
+  instruccion: "Seg\xE1 el trigal de la estancia, de a manojos, empezando por la estaca. Cada gavilla atada es una tarea."
+  accion: Segar el trigo con la hoz

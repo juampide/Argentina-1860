@@ -118,32 +118,49 @@ namespace Argentina1860
         {
             var mision = DialogoMision?.Invoke(n);
             if (mision.HasValue) return mision.Value;
+            var changa = Changas.Instancia != null ? Changas.Instancia.Dialogo(n) : null;   // cobrar o seguir un jornal
+            if (changa.HasValue) return changa.Value;
             string id = n.Ficha != null ? n.Ficha.id : "";
             if (id == "fermin" && fauna != null)
             {
                 if (fauna.ArreoActivo) return (new[] { "Las vacas no se arrean solas. Rodeá desde atrás: se van de donde vos venís.", "Llevalas al corral, el de la bandera roja, al sur de la estancia, y cerrá la tranquera." }, null);
-                string[] l = !arreoVisto
-                    ? new[]
-                    {
-                        "Escuchame bien: acá se llega temprano y se trabaja hasta que yo diga. Si hacés bien lo tuyo, nos vamos a llevar bien.",
-                        "Para empezar, hay cinco vacas sueltas en el potrero. Llevalas al corral, el de la bandera roja, al sur de la estancia, y cerrá la tranquera. Cuanto más rápido, mejor te pago.",
-                        "Un consejo: la vaca se va de donde la ves venir. Ponete del lado contrario al corral y empujala despacio.",
-                    }
-                    : arreoUlt != null && arreoUlt.ok ? new[] { $"Bien, muchacho. Ahí van tus ${arreoUlt.pago}. Hay otra tanda de vacas sueltas, ¿te animás?" }
-                    : new[] { "Así no se trabaja, che. Pero se aprende. Otra tanda de vacas anda suelta: probá de nuevo." };
-                return (l, () =>
+                var arreoLineas = new[]
+                {
+                    "Hay cinco vacas sueltas en el potrero. Llevalas al corral, el de la bandera roja, al sur de la estancia, y cerrá la tranquera. Cuanto más rápido, mejor te pago.",
+                    "Un consejo: la vaca se va de donde la ves venir. Ponete del lado contrario al corral y empujala despacio.",
+                };
+                Action arreo = () =>
                 {
                     arreoVisto = true;
                     fauna.IniciarArreo();
                     misionTitulo = "Tarea · Arreo de vacas";
                     misionTexto = "Arreá las 5 vacas al corral y cerrá la tranquera.";
-                });
+                };
+                // con changas (siega, zanjeo), Anselmo ofrece elegir el trabajo; el arreo es uno más
+                bool conChangas = Changas.Instancia != null && Changas.Instancia.DelPatron(id).Any();
+                string[] l = !arreoVisto
+                    ? (conChangas
+                        ? new[]
+                        {
+                            "Escuchame bien: acá se llega temprano y se trabaja hasta que yo diga. Si hacés bien lo tuyo, nos vamos a llevar bien.",
+                            "Trabajo no falta: vacas que arrear, el trigo que ya está para la hoz y una zanja que hay que cavar. Vos dirás.",
+                        }
+                        : new[] { "Escuchame bien: acá se llega temprano y se trabaja hasta que yo diga. Si hacés bien lo tuyo, nos vamos a llevar bien." }.Concat(arreoLineas).ToArray())
+                    : arreoUlt != null && arreoUlt.ok ? new[] { $"Bien, muchacho. Ahí van tus ${arreoUlt.pago}." + (conChangas ? " ¿Qué vas a hacer ahora?" : " Hay otra tanda de vacas sueltas, ¿te animás?") }
+                    : arreoUlt != null ? new[] { "Así no se trabaja, che. Pero se aprende." + (conChangas ? " ¿Qué vas a hacer ahora?" : " Otra tanda de vacas anda suelta: probá de nuevo.") }
+                    : new[] { "¿Otra vez por acá? Trabajo hay. ¿Qué vas a hacer?" };
+                if (!conChangas) return (l, arreo);
+                return (l, () => Changas.Instancia.Ofrecer(n, () =>
+                {
+                    if (!arreoVisto) Decirle(n, arreoLineas, arreo);   // la primera vez, cómo se arrea
+                    else arreo();
+                }));
             }
             if (id == "isidro")
             {
                 var l = pulperiaVista
                     ? new[] { "Pase, pase. Mire cómo anda la yerba hoy." }
-                    : new[] { "Buenas, buenas. Tengo yerba, tabaco, caña, tela y sal, y para el que pesca, anzuelos, línea y achuras. El pescado también se lo compro. Los precios cambian según llegue o no la carreta.", "Yo le vendo un poco más caro de lo que le compro, así vivo. Pero el que sabe tratar, se va ganando mejor precio. Mire, mire." };
+                    : new[] { "Buenas, buenas. Tengo yerba, tabaco, caña, tela y sal, para el que pesca, anzuelos, línea y achuras, y para el fuego, hachas, yesqueros y leña. El pescado y la leña también se los compro. Los precios cambian según llegue o no la carreta.", "Yo le vendo un poco más caro de lo que le compro, así vivo. Pero el que sabe tratar, se va ganando mejor precio. Mire, mire." };
                 return (l, () => { pulperiaVista = true; AbrirTienda(); });
             }
             return ConRecetas(id, n.Lineas);
@@ -166,9 +183,17 @@ namespace Argentina1860
 
         public bool EnDialogo => hablando != null;
 
-        void Abrir(NPC n)
+        /// Abre un diálogo con estas líneas, en vez de las del personaje (por ejemplo, lo que dice al dar un trabajo).
+        public void Decirle(NPC n, string[] l, Action fin)
         {
-            var d = Dialogo(n);
+            if (n == null || hablando != null || l == null || l.Length == 0) { fin?.Invoke(); return; }
+            Abrir(n, (l, fin));
+        }
+
+        void Abrir(NPC n) => Abrir(n, Dialogo(n));
+
+        void Abrir(NPC n, (string[] l, Action fin) d)
+        {
             hablando = n;
             lineas = d.l;
             alTerminar = d.fin;
@@ -318,6 +343,7 @@ namespace Argentina1860
         MapaDibujo.Lugar? Destino()
         {
             if (fauna != null && fauna.ArreoActivo) return new MapaDibujo.Lugar { n = "Corral", x = fauna.Rodeo.x, z = fauna.Rodeo.y };
+            if (Changas.Instancia != null && Changas.Instancia.Destino(out var t)) return new MapaDibujo.Lugar { n = "Trabajo", x = t.x, z = -t.z };
             var f = npcs.FirstOrDefault(n => n != null && n.Ficha != null && n.Ficha.id == "fermin");
             if (f != null) return new MapaDibujo.Lugar { n = "Anselmo", x = f.transform.position.x, z = -f.transform.position.z };
             return null;
@@ -479,7 +505,7 @@ namespace Argentina1860
             {
                 GUILayout.BeginArea(new Rect(Screen.width - 296, 16, 280, 290));
                 GUILayout.BeginVertical(sCaja);
-                GUILayout.Label("WASD / flechas: caminar\nShift: correr\nQ / R: girar la vista\nRueda: zoom\nE: hablar, tranquera\nF: pescar, juntar, fogón\nI: morral\nM: mapa grande\nEsc: cerrar\n9: ir a Buenos Aires (pruebas)" +(viajeRapido ? "\n1–8: viaje rápido (pruebas)" : ""), sAyuda);
+                GUILayout.Label("WASD / flechas: caminar\nShift: correr\nQ / R: girar la vista\nRueda: zoom\nE: hablar, tranquera\nF: pescar, hachar, juntar, fogón\nI: morral\nM: mapa grande\nEsc: cerrar\n9: ir a Buenos Aires (pruebas)" +(viajeRapido ? "\n1–8: viaje rápido (pruebas)" : ""), sAyuda);
                 GUILayout.EndVertical();
                 GUILayout.EndArea();
             }

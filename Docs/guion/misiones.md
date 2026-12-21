@@ -177,9 +177,10 @@ Estado: **acordado** y **en el juego** (la noche de la llegada). El guion comple
 | Pesca y lombrices | La laguna y el arroyo | **En el juego** |
 | Faena | Santos | Propuesta (`personajes.md`) |
 | Doma | Roque | Propuesta (`personajes.md`) |
-| **Siega del trigo** | Anselmo, en los sembrados de La Soledad | Propuesta (`economia.md`). El Gallego es labrador: lo único que hace mejor que los paisanos |
+| **Siega del trigo** | Anselmo, en el trigal de La Soledad | **En el juego** (changa a jornal, `../mundo/economia.md`). El Gallego es labrador: arranca con Siega en nivel 3 |
+| Zanjeo | Anselmo, zanja del potrero | **En el juego** (changa a jornal) |
 | Esquila | Estancia | Propuesta: 1867 es plena fiebre del lanar |
-| Leña y bosta seca | El monte del este, la pampa | Propuesta (`economia.md`) |
+| Leña y bosta seca | El monte del este, la pampa | **En el juego** (`economia.md`) |
 
 ## Secundarias para más adelante
 

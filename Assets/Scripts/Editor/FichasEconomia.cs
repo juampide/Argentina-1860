@@ -13,12 +13,14 @@ namespace Argentina1860
     public static class FichasEconomia
     {
         const string OBJETOS = "Assets/Resources/" + Catalogo.CARPETA_OBJETOS, RECETAS = "Assets/Resources/" + Catalogo.CARPETA_RECETAS;
+        const string CHANGAS = "Assets/Resources/" + Changas.CARPETA;
 
         [MenuItem("Argentina 1860/Economía/Crear las fichas que falten")]
         public static void Crear()
         {
             Directory.CreateDirectory(OBJETOS);
             Directory.CreateDirectory(RECETAS);
+            Directory.CreateDirectory(CHANGAS);
             int nuevas = 0;
 
             // ---------- mercadería de la pulpería (los ids de siempre) ----------
@@ -41,6 +43,13 @@ namespace Argentina1860
             Pez("tararira", "Tararira", 1.5f, 6, true, true, 0.8f, 0.75f, HoraPesca.Dia, desc: "Dientuda y peleadora. Caza de día entre los juncos. Si se tensa mucho, corta la línea.");
             Pez("bagre", "Bagre", 1.2f, 4, true, true, 0.9f, 0.5f, HoraPesca.Noche, desc: "Bigotudo y de fondo. Pica de noche, sobre todo en el arroyo.");
 
+            // ---------- leña y fuego ----------
+            Obj("hacha", "Hacha", TipoObjeto.Herramienta, 2.5f, 15, vende: true, desc: "Hacha de hierro con cabo de tala. Para hachar leña en el monte, que no es de nadie.");
+            Obj("yesquero", "Yesquero", TipoObjeto.Herramienta, 0.1f, 3, vende: true, desc: "Eslabón de acero, pedernal y yesca en una bolsita de cuero. Con esto y algo seco se prende cualquier fuego.");
+            Obj("lena", "Leña", TipoObjeto.Material, 2, 2, cat: "combustible", vende: true, compra: true, arde: 2, desc: "Un atado de leña de monte. Arde parejo y deja buena brasa. En la pampa vale, porque árboles hay pocos.");
+            Obj("bosta", "Bosta seca", TipoObjeto.Material, 0.5f, 0, cat: "combustible", arde: 0.6f, desc: "Bosta de vaca seca al sol. En la pampa sin árboles, es lo que se quema: humea, pero calienta.");
+            Obj("cardo", "Cardo seco", TipoObjeto.Material, 0.3f, 0, cat: "combustible", arde: 0.3f, desc: "Cardo seco del campo. Prende enseguida y se consume rápido: sirve para arrancar el fuego.");
+
             // ---------- comida hecha ----------
             Obj("pescado_asado", "Pescado asado", TipoObjeto.Comida, 0.3f, 0, alimenta: 0.4f, desc: "Pescado a las brasas. Hay que comerlo en el día.", comer: "Pescado asado a las brasas. Con un poco de sal, una gloria.");
             Obj("pescado_salado", "Pescado salado", TipoObjeto.Comida, 0.25f, 9, compra: true, alimenta: 0.3f, desc: "Abierto por el lomo, salado y oreado al sol. Dura semanas, pesa poco y en la pulpería lo pagan bien.", comer: "Pescado salado. Da una sed bárbara, pero llena.");
@@ -60,6 +69,28 @@ namespace Argentina1860
                     "Lo abrís por el lomo, le sacás las tripas, lo frotás bien con sal y lo dejás orear al sol. Así te dura semanas, y Ramón te lo paga mejor.",
                 });
 
+            // ---------- changas a jornal (las da Anselmo) ----------
+            const string ANSELMO = "Assets/Datos/Personajes/fermin.asset";
+            Changa("siega", "Siega del trigo", TipoChanga.Siega, ANSELMO, tareas: 10, segundos: 5, jornal: 12, hab: "siega", nivelInicial: 3, xp: 0.5f,
+                accion: "Segar el trigo con la hoz",
+                instruccion: "Segá el trigal de la estancia, de a manojos, empezando por la estaca. Cada gavilla atada es una tarea.",
+                alOfrecer: new[]
+                {
+                    "El trigal de Don Vicente ya está dorado. Agarrá la hoz y empezá por la orilla que mira a las casas, donde está la estaca.",
+                    "Gallego: Segar sé, señor. En mi tierra no hacía otra cosa en verano.",
+                    "¿Ah, sí? Vamos a ver. Diez gavillas y te pago el jornal.",
+                },
+                alCobrar: new[] { "Mirá vos, el Gallego. Para las vacas no servís, pero con la hoz sos un rayo.", "Tomá lo tuyo. Mañana hay más trigo." });
+            Changa("zanjeo", "Zanja del potrero", TipoChanga.Zanjeo, ANSELMO, tareas: 8, segundos: 7, jornal: 10, hab: "zanjeo", nivelInicial: 1, xp: 0.5f,
+                accion: "Cavar la zanja con la pala",
+                instruccion: "Cavá la zanja siguiendo el hilo, de la estaca para adelante. Cada tramo es una tarea.",
+                alOfrecer: new[]
+                {
+                    "Don Vicente quiere cerrar el potrero con zanja, que la hacienda se le mete en todos lados. Ahí te dejé la pala, las estacas y el hilo.",
+                    "Una vara de ancho y la tierra para un costado, que haga bordo. Ocho tramos y te pago el jornal.",
+                },
+                alCobrar: new[] { "Derechita, como la hacen los vascos. Tomá lo tuyo." });
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Catalogo.Olvidar();
@@ -67,14 +98,14 @@ namespace Argentina1860
 
             // ---------- ayudas ----------
             void Obj(string id, string nombre, TipoObjeto tipo, float peso, float precio, string cat = null, bool vende = false, bool compra = false,
-                bool noticias = false, float alimenta = 0, string desc = null, string comer = null)
+                bool noticias = false, float alimenta = 0, string desc = null, string comer = null, float arde = 0)
             {
                 string ruta = $"{OBJETOS}/{id}.asset";
                 if (AssetDatabase.LoadAssetAtPath<FichaObjeto>(ruta) != null) return;
                 var o = ScriptableObject.CreateInstance<FichaObjeto>();
                 o.id = id; o.nombre = nombre; o.tipo = tipo; o.categoria = cat ?? (tipo == TipoObjeto.Pescado ? "pescado" : "");
                 o.peso = peso; o.precio = precio; o.pulperiaVende = vende; o.pulperiaCompra = compra; o.conNoticias = noticias;
-                o.alimenta = alimenta; o.descripcion = desc; o.alComer = comer;
+                o.alimenta = alimenta; o.descripcion = desc; o.alComer = comer; o.arde = arde;
                 AssetDatabase.CreateAsset(o, ruta);
                 nuevas++;
             }
@@ -87,6 +118,19 @@ namespace Argentina1860
                 var o = AssetDatabase.LoadAssetAtPath<FichaObjeto>(ruta);
                 o.enLaguna = laguna; o.enArroyo = arroyo; o.abundancia = abundancia; o.fuerza = fuerza; o.hora = hora;
                 EditorUtility.SetDirty(o);
+            }
+
+            void Changa(string id, string nombre, TipoChanga tipo, string patron, int tareas, float segundos, int jornal, string hab, int nivelInicial, float xp,
+                string accion, string instruccion, string[] alOfrecer, string[] alCobrar)
+            {
+                string ruta = $"{CHANGAS}/{id}.asset";
+                if (AssetDatabase.LoadAssetAtPath<FichaChanga>(ruta) != null) return;
+                var c = ScriptableObject.CreateInstance<FichaChanga>();
+                c.id = id; c.nombre = nombre; c.tipo = tipo; c.patron = AssetDatabase.LoadAssetAtPath<FichaPersonaje>(patron);
+                c.tareas = tareas; c.segundosPorTarea = segundos; c.jornal = jornal; c.habilidad = hab; c.nivelInicial = nivelInicial; c.xpPorTarea = xp;
+                c.accion = accion; c.instruccion = instruccion; c.alOfrecer = alOfrecer; c.alCobrar = alCobrar;
+                AssetDatabase.CreateAsset(c, ruta);
+                nuevas++;
             }
 
             void Receta(string id, string nombre, LugarReceta lugar, float segundos, string resultado, int cantidad, bool sabida = false, string desc = null,

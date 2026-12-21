@@ -9,7 +9,8 @@ namespace Argentina1860
 {
     /// <summary>
     /// Lo que el Gallego hace con las manos, en cualquier mundo: el hambre y el cansancio, el morral (I), pescar en la
-    /// laguna y el arroyo, juntar lombrices en la orilla, y en un fogón encendido cocinar lo que sabe y descansar (F).
+    /// laguna y el arroyo, juntar lombrices en la orilla, hachar leña, juntar cardos y bosta seca, prender un fogón
+    /// (o armar uno propio desde el morral), y en un fogón encendido cocinar lo que sabe y descansar (F).
     /// Se instala solo, como <see cref="Caballeriza"/>; no hace falta ponerlo en las escenas.
     /// El estado (plata, morral, recetas, necesidades) está en <see cref="Partida"/>.
     /// </summary>
@@ -18,17 +19,23 @@ namespace Argentina1860
         public static Oficios Instancia { get; private set; }
 
         /// Hay un panel abierto o el Gallego está pescando, cocinando o descansando: los diálogos y el caballo esperan.
-        public static bool Ocupado => Instancia != null && Instancia.haciendo != Haciendo.Nada;
+        public static bool Ocupado => (Instancia != null && Instancia.haciendo != Haciendo.Nada) || Changas.PanelAbierto;
 
         /// Para tests automáticos: si tiene valor, decide si la tecla de pescar está apretada (reemplaza al teclado).
         public static System.Func<LancePesca, bool> ApretarPrueba;
 
-        enum Haciendo { Nada, Morral, Fogon, Pescando, Juntando, Cocinando, Descansando }
+        enum Haciendo { Nada, Morral, Fogon, Pescando, Juntando, Cocinando, Descansando, Hachando, Changa }
 
         /// Cuánta plata da el truco de la P.
         const int TRUCO_PLATA = 50;
         const float DISTANCIA_FOGON = 3.6f, AGUA_MIN = 1.5f, AGUA_MAX = 6.5f, CORCHO_MAX = 10f;
-        const string CARNADA = "carnada", LINEA = "linea", ANZUELO = "anzuelo", LOMBRICES = "lombrices";
+        const string CARNADA = "carnada", LINEA = "linea", ANZUELO = "anzuelo", LOMBRICES = "lombrices", CARDO = "cardo", BOSTA = "bosta";
+
+        /// Hachadas que aguanta un árbol antes de quedarse sin ramas secas, y horas del juego hasta que vuelve a tener.
+        public const int HACHADAS_POR_ARBOL = 3;
+        public const float HORAS_RAMAS = 48;
+        /// Fogones propios que puede haber a la vez (al armar otro se levanta el más viejo, si está apagado).
+        const int MAX_PROPIOS = 3;
 
         Haciendo haciendo;
         ControlJugador jug;
@@ -40,12 +47,26 @@ namespace Argentina1860
         readonly System.Random rnd = new System.Random();
 
         // lo que se ofrece con F en este momento
-        enum Accion { Ninguna, Pescar, Juntar, Fogon }
+        enum Accion { Ninguna, Pescar, Juntar, Fogon, Prender, Mata, Hachar, Changa }
         Accion accion;
         string textoAccion;
         Fogon fogonCerca;
         Vector3 corchoDestino;
         int aguaTipo;   // 1 laguna, 2 arroyo
+        int mataCerca = -1, arbolCerca = -1;
+
+        // árboles del terreno del pago (para hachar)
+        struct Arbol { public Vector3 pos; public string especie; public float radio; }
+        readonly List<Arbol> arboles = new List<Arbol>();
+        readonly Dictionary<Vector2Int, List<int>> grillaArboles = new Dictionary<Vector2Int, List<int>>();
+        const float CELDA_ARBOLES = 20;
+        Transform hacha;   // la herramienta en la mano (hacha, hoz o pala)
+        bool herramientaHoz;
+        int trabajoMata = -1, trabajoArbol = -1;
+
+        // fogones que armó el jugador en esta escena
+        readonly List<Fogon> propios = new List<Fogon>();
+        float horaPrev = -1;
 
         // pesca
         LancePesca lance;
@@ -98,9 +119,70 @@ namespace Argentina1860
             cc = jug.GetComponent<CharacterController>();
             esPago = SceneManager.GetActiveScene().name == CambioDeMundo.PAGO;
             fogones = FindObjectsByType<Fogon>();
+            propios.Clear();
             juegoPago = FindAnyObjectByType<JuegoPago>();
             juegoCiudad = FindAnyObjectByType<JuegoCiudad>();
+            LeerArboles();
+            if (esPago) { Cardales.Poner(jug.transform); Changas.Poner(jug.transform); }
             listo = true;
+        }
+
+        /// Los árboles del terreno, con el radio del tronco (de la colisión de su prefab), en una grilla para buscar rápido.
+        void LeerArboles()
+        {
+            arboles.Clear(); grillaArboles.Clear();
+            var t = Terrain.activeTerrain;
+            if (!esPago || t == null || t.terrainData == null) return;
+            var td = t.terrainData;
+            var protos = td.treePrototypes;
+            var radios = new float[protos.Length];
+            for (int i = 0; i < protos.Length; i++)
+            {
+                var cap = protos[i].prefab != null ? protos[i].prefab.GetComponent<CapsuleCollider>() : null;
+                radios[i] = cap != null ? cap.radius : 0;
+            }
+            foreach (var ti in td.treeInstances)
+            {
+                if (ti.prototypeIndex < 0 || ti.prototypeIndex >= protos.Length || radios[ti.prototypeIndex] <= 0) continue;   // la cortadera no es árbol
+                var p = Vector3.Scale(ti.position, td.size) + t.transform.position;
+                int k = arboles.Count;
+                arboles.Add(new Arbol { pos = p, especie = protos[ti.prototypeIndex].prefab.name, radio = radios[ti.prototypeIndex] * ti.widthScale });
+                var c = new Vector2Int(Mathf.FloorToInt(p.x / CELDA_ARBOLES), Mathf.FloorToInt(p.z / CELDA_ARBOLES));
+                if (!grillaArboles.TryGetValue(c, out var l)) grillaArboles[c] = l = new List<int>();
+                l.Add(k);
+            }
+        }
+
+        /// El árbol más cercano cuyo tronco está a menos de <paramref name="alcance"/> metros (-1 si no hay).
+        int ArbolEn(Vector3 p, float alcance)
+        {
+            int mejor = -1;
+            float dm = float.MaxValue;
+            var c = new Vector2Int(Mathf.FloorToInt(p.x / CELDA_ARBOLES), Mathf.FloorToInt(p.z / CELDA_ARBOLES));
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    if (!grillaArboles.TryGetValue(new Vector2Int(c.x + dx, c.y + dz), out var l)) continue;
+                    foreach (int k in l)
+                    {
+                        var a = arboles[k];
+                        float d = Vector2.Distance(new Vector2(a.pos.x, a.pos.z), new Vector2(p.x, p.z)) - a.radio;
+                        if (d < alcance && d < dm) { dm = d; mejor = k; }
+                    }
+                }
+            return mejor;
+        }
+
+        /// Cuenta las horas del juego en la partida (para lo que se gasta y vuelve: ramas secas, cardales).
+        void Reloj()
+        {
+            float h = Ambiente.Hora;
+            if (horaPrev >= 0)
+            {
+                float dh = Mathf.Repeat(h - horaPrev, 24);
+                if (dh < 2) Partida.Horas += dh;   // un salto grande (viaje rápido, otra escena) no cuenta
+            }
+            horaPrev = h;
         }
 
         /// Avisa por el cartel del juego del mundo actual (o por el propio si no hay).
@@ -117,6 +199,7 @@ namespace Argentina1860
             if (avisoT > 0) avisoT -= Time.deltaTime;
             if (!listo || jug == null) return;
             float dt = Time.deltaTime;
+            Reloj();
             Partida.Pasar(dt, ActividadActual());
 
             var kb = Keyboard.current;
@@ -145,6 +228,8 @@ namespace Argentina1860
                     break;
                 case Haciendo.Juntando:
                 case Haciendo.Cocinando:
+                case Haciendo.Hachando:
+                case Haciendo.Changa:
                     Trabajar(dt, esc);
                     break;
                 case Haciendo.Descansando:
@@ -159,6 +244,7 @@ namespace Argentina1860
             switch (haciendo)
             {
                 case Haciendo.Pescando: case Haciendo.Juntando: case Haciendo.Cocinando: return Actividad.Trabajando;
+                case Haciendo.Hachando: case Haciendo.Changa: return Actividad.TrabajoPesado;
                 case Haciendo.Descansando: return Actividad.Descansando;
             }
             if (jug.Montura != null) return Actividad.Montado;
@@ -183,6 +269,7 @@ namespace Argentina1860
             haciendo = Haciendo.Nada;
             if (jug != null) { jug.Bloqueado = false; jug.AnimaOtro = false; }
             BorrarAparejo();
+            if (hacha != null) { Destroy(hacha.gameObject); hacha = null; }
             lance = null;
         }
 
@@ -190,9 +277,22 @@ namespace Argentina1860
         public void Terminar() => Cerrar();
 
         // ---------- qué se puede hacer acá ----------
+        /// Lo que se ofrece con F ahora (null si nada). Público para los tests.
+        public string AccionTexto => textoAccion;
+
+        /// Hace lo que se ofrece con F en este momento, como si se apretara la tecla. Público para los tests.
+        public bool Accionar()
+        {
+            if (!listo || jug == null || haciendo != Haciendo.Nada) return false;
+            BuscarAccion();
+            if (accion == Accion.Ninguna) return false;
+            Hacer();
+            return true;
+        }
+
         void BuscarAccion()
         {
-            accion = Accion.Ninguna; textoAccion = null; fogonCerca = null;
+            accion = Accion.Ninguna; textoAccion = null; fogonCerca = null; mataCerca = arbolCerca = -1;
             if (jug.Montura != null) return;
             var p = jug.transform.position;
 
@@ -205,17 +305,46 @@ namespace Argentina1860
             }
             if (fogonCerca != null)
             {
-                if (Encendido(fogonCerca)) { accion = Accion.Fogon; textoAccion = "F  ·  Fogón: cocinar o descansar"; }
+                if (Encendido(fogonCerca)) { accion = Accion.Fogon; textoAccion = "F  ·  Fogón: cocinar, descansar o echarle leña"; }
+                else if (Combustible.PuedePrender(out var falta)) { accion = Accion.Prender; textoAccion = "F  ·  Prender el fogón con el yesquero"; }
                 else
                 {
-                    // todavía no hay leña para prenderlo: se usa cuando la gente lo tiene encendido
-                    textoAccion = fogonCerca.siempre ? "El fogón está apagado" : $"El fogón está apagado: lo prenden de {Hora(fogonCerca.manana.x)} a {Hora(fogonCerca.manana.y)} y de {Hora(fogonCerca.tarde.x)} a {Hora(fogonCerca.tarde.y)}";
+                    string cuando = fogonCerca.Propio || fogonCerca.siempre ? "" : $": lo prenden de {Hora(fogonCerca.manana.x)} a {Hora(fogonCerca.manana.y)} y de {Hora(fogonCerca.tarde.x)} a {Hora(fogonCerca.tarde.y)}";
+                    textoAccion = $"El fogón está apagado{cuando}  (para prenderlo {falta})";
                     fogonCerca = null;
                 }
                 return;
             }
+            if (!esPago) return;
 
-            if (!esPago || !AguaAdelante(p, jug.transform.forward, out corchoDestino, out aguaTipo)) return;
+            // la próxima tarea de la changa (siega, zanja), si está parado en la estaca
+            if (Changas.Instancia != null && Changas.Instancia.TareaCerca(p, out var tarea)) { accion = Accion.Changa; textoAccion = tarea; return; }
+
+            // cardos y bosta en el suelo, adelante o a los pies
+            if (Cardales.Instancia != null)
+            {
+                mataCerca = Cardales.Instancia.Cerca(p + jug.transform.forward * 0.7f, 1.5f);
+                if (mataCerca >= 0)
+                {
+                    accion = Accion.Mata;
+                    textoAccion = Cardales.Instancia.Matas[mataCerca].bosta ? "F  ·  Juntar bosta seca (para el fuego)" : "F  ·  Juntar cardos secos (para el fuego)";
+                    return;
+                }
+            }
+
+            // un árbol al alcance del hacha (solo si tiene hacha, para no llenar de carteles el pago)
+            if (Partida.Cantidad(Combustible.HACHA) > 0)
+            {
+                arbolCerca = ArbolEn(p + jug.transform.forward * 0.5f, 1.3f);
+                if (arbolCerca >= 0)
+                {
+                    if (PuedeHachar(arbolCerca, out var porQue)) { accion = Accion.Hachar; textoAccion = $"F  ·  Hachar leña del {arboles[arbolCerca].especie}"; }
+                    else { textoAccion = porQue; arbolCerca = -1; }
+                    return;
+                }
+            }
+
+            if (!AguaAdelante(p, jug.transform.forward, out corchoDestino, out aguaTipo)) return;
             if (Partida.Cantidad(LINEA) > 0 && Partida.Cantidad(ANZUELO) > 0 && Partida.CantidadCategoria(CARNADA) > 0)
             {
                 accion = Accion.Pescar;
@@ -228,7 +357,14 @@ namespace Argentina1860
             }
         }
 
-        static bool Encendido(Fogon f) => f.Fuego > 0.15f || f.Brasa > 0.3f;
+        /// Prendido o con leña que está por prender (recién encendido, la llama tarda unos segundos en levantar).
+        static bool Encendido(Fogon f) => f.Fuego > 0.15f || f.Brasa > 0.3f || f.Reserva > 0;
+
+        static string HorasYMinutos(float h)
+        {
+            int min = Mathf.RoundToInt(h * 60);
+            return min < 60 ? $"{min} minutos" : min % 60 == 0 ? $"{min / 60} h" : $"{min / 60} h {min % 60:00}";
+        }
 
         static string Hora(float h) { int hh = Mathf.FloorToInt(h), mm = Mathf.RoundToInt((h - hh) * 60); return mm == 0 ? $"{hh}" : $"{hh}:{mm:00}"; }
 
@@ -274,11 +410,147 @@ namespace Argentina1860
                 case Accion.Fogon: Abrir(Haciendo.Fogon); break;
                 case Accion.Pescar: EmpezarPesca(); break;
                 case Accion.Juntar:
+                case Accion.Mata:
                     Abrir(Haciendo.Juntando);
-                    trabajoT = 0; trabajoDur = 3.5f;
+                    trabajoMata = accion == Accion.Mata ? mataCerca : -1;
+                    trabajoT = 0; trabajoDur = trabajoMata >= 0 ? 1.6f : 3.5f;
+                    if (trabajoMata >= 0) jug.MirarA(Cardales.Instancia.Matas[trabajoMata].pos);
                     jug.AnimaOtro = true;
                     break;
+                case Accion.Prender:
+                    if (Combustible.Prender(fogonCerca)) Decir(fogonCerca.Propio ? "Prendiste tu fogón con el yesquero." : "Prendiste el fogón con el yesquero.");
+                    break;
+                case Accion.Hachar:
+                    Abrir(Haciendo.Hachando);
+                    trabajoArbol = arbolCerca;
+                    trabajoT = 0; trabajoDur = 4.5f / (1 + 0.06f * (Partida.Nivel(Partida.HACHA) - 1));
+                    jug.MirarA(arboles[trabajoArbol].pos);
+                    jug.AnimaOtro = true;
+                    ArmarHacha();
+                    break;
+                case Accion.Changa:
+                    if (!Changas.Instancia.ProximaTarea(out var donde)) break;
+                    Abrir(Haciendo.Changa);
+                    trabajoT = 0; trabajoDur = Changas.Instancia.DuracionTarea;
+                    jug.MirarA(donde);
+                    jug.AnimaOtro = true;
+                    herramientaHoz = Changas.Instancia.TipoActivo == TipoChanga.Siega;
+                    ArmarHerramienta(Changas.Herramienta(Changas.Instancia.TipoActivo), herramientaHoz ? new Vector3(0.3f, 0.9f, 0.35f) : new Vector3(0.2f, 1.0f, 0.35f));
+                    break;
             }
+        }
+
+        // ---------- hachar ----------
+        static string ClaveArbol(int k) => "arbol" + k;
+
+        /// Si se puede hachar ese árbol. Si no, por qué (para el cartel).
+        bool PuedeHachar(int k, out string porQue)
+        {
+            var a = arboles[k];
+            porQue = MotivoParaNoHachar(a.especie);
+            if (porQue == null && Partida.Agotado(ClaveArbol(k))) porQue = $"A este {a.especie} ya no le quedan ramas secas. En un par de días va a tener.";
+            return porQue == null;
+        }
+
+        /// Reglas para hachar: el ombú no sirve. Null si se puede. Por ahora se hacha en cualquier lado, también en
+        /// tierra con dueño; cuando haya dueños y persecución, eso puede ser robo (ver Docs/mundo/economia.md).
+        public static string MotivoParaNoHachar(string especie)
+        {
+            if (especie == "ombu") return "El ombú no sirve para leña: la madera es blanda como una papa y no arde.";
+            return null;
+        }
+
+        /// Atados de leña que da una hachada, según el árbol: el tala, el espinillo y el coronillo son leña de la
+        /// buena; el sauce y el ceibo, blandos, dan poca.
+        public static int LenaPorHachada(string especie, int nivel, System.Random rnd)
+        {
+            int n = especie == "sauce" || especie == "ceibo" ? 1 : 2;
+            if (nivel >= 3 && rnd.NextDouble() < 0.1 * (nivel - 2)) n++;
+            return n;
+        }
+
+        void ArmarHacha()
+        {
+            herramientaHoz = false;
+            var n = new Nodo("hacha");
+            n.Pieza(Geo.Cilindro(0.018f, 0.022f, 0.8f, 5), "madera", new Vector3(0, 0.4f, 0));
+            n.Pieza(Geo.Caja(0.04f, 0.13f, 0.17f), "hierro", new Vector3(0, 0.74f, 0.06f));
+            ArmarHerramienta(n, new Vector3(0.22f, 1.0f, 0.3f));
+        }
+
+        /// Pone una herramienta en la mano del Gallego (hacha, hoz, pala) mientras trabaja.
+        void ArmarHerramienta(Nodo n, Vector3 mano)
+        {
+            if (hacha != null) Destroy(hacha.gameObject);
+            hacha = n.Instanciar(jug.transform, null);
+            hacha.localPosition = mano;
+            foreach (var r in hacha.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// El hacha (o la pala) sube por arriba del hombro y baja, una vez por segundo. La hoz barre de costado, al ras.
+        void MoverHacha()
+        {
+            if (hacha == null) return;
+            float f = Mathf.Repeat(trabajoT * 1.1f, 1);
+            if (herramientaHoz)
+            {
+                float barre = f < 0.6f ? Mathf.Lerp(60, -60, Mathf.SmoothStep(0, 1, f / 0.6f)) : Mathf.Lerp(-60, 60, (f - 0.6f) / 0.4f);
+                hacha.localRotation = Quaternion.Euler(70, barre, 0);
+                return;
+            }
+            float ang = f < 0.7f ? Mathf.Lerp(80, -70, Mathf.SmoothStep(0, 1, f / 0.7f)) : Mathf.Lerp(-70, 80, (f - 0.7f) / 0.3f);
+            hacha.localRotation = Quaternion.Euler(-ang, 0, 0);
+        }
+
+        // ---------- fogón propio ----------
+        /// Arma un fogón delante del Gallego y lo prende con lo que tiene en el morral (lo usa el botón del morral;
+        /// público para los tests). Si no se puede, dice por qué.
+        public bool ArmarFogon(out string porQue)
+        {
+            porQue = null;
+            if (!listo || jug == null) { porQue = "todavía no"; return false; }
+            if (!esPago) { porQue = "acá no se prende fuego"; return false; }
+            if (jug.Montura != null) { porQue = "primero bajate del caballo"; return false; }
+            if (!Combustible.PuedePrender(out porQue)) return false;
+            if (!LugarParaFogon(out var pos, out porQue)) return false;
+
+            propios.RemoveAll(x => x == null);
+            if (propios.Count >= MAX_PROPIOS)
+            {
+                var viejo = propios.FirstOrDefault(x => !Encendido(x));
+                if (viejo == null) { porQue = "ya tenés tres fogones prendidos"; return false; }
+                propios.Remove(viejo);
+                Destroy(viejo.gameObject);
+            }
+
+            var f = Fogon.Armar(pos, Quaternion.Euler(0, jug.transform.eulerAngles.y, 0));
+            propios.Add(f);
+            fogones = fogones.Where(x => x != null).Append(f).ToArray();
+            Combustible.Prender(f);
+            return true;
+        }
+
+        /// Un lugar delante del Gallego donde se puede armar un fogón: tierra firme, sin nada encima, lejos de otro
+        /// fogón y fuera del casco o la quinta de alguien.
+        bool LugarParaFogon(out Vector3 pos, out string porQue)
+        {
+            var p = jug.transform.position + jug.transform.forward * 1.8f;
+            p.y = Terreno.Altura(p);
+            pos = p;
+            porQue = null;
+            if (TipoAgua(pos.x, -pos.z) != 0 || MapaPago.Bloqueado(pos.x, -pos.z) || MapaPago.DistLaguna(pos.x, -pos.z) < 2) porQue = "ahí no: está mojado";
+            else if (fogones.Any(x => x != null && Vector3.Distance(x.transform.position, p) < 5)) porQue = "ya hay un fogón ahí nomás";
+            else
+            {
+                var u = MapaPago.Uso(pos.x, -pos.z);
+                if (u == UsoLote.Casco || u == UsoLote.Quinta || u == UsoLote.Posta) porQue = "no se prende fuego en el patio ajeno";
+                else
+                {
+                    foreach (var c in Physics.OverlapSphere(pos + Vector3.up * 0.8f, 0.9f, ~0, QueryTriggerInteraction.Ignore))
+                        if (!(c is TerrainCollider) && !c.transform.IsChildOf(jug.transform)) { porQue = "no hay lugar: está muy pegado a algo"; break; }
+                }
+            }
+            return porQue == null;
         }
 
         // ---------- pescar ----------
@@ -466,13 +738,40 @@ namespace Argentina1860
         // ---------- juntar lombrices, cocinar ----------
         void Trabajar(float dt, bool esc)
         {
-            if (esc) { Decir(haciendo == Haciendo.Cocinando ? "Dejaste de cocinar." : "Dejaste de juntar."); Cerrar(); return; }
+            if (esc) { Decir(haciendo == Haciendo.Cocinando ? "Dejaste de cocinar." : haciendo == Haciendo.Hachando ? "Dejaste de hachar." : haciendo == Haciendo.Changa ? "Paraste un rato." : "Dejaste de juntar."); Cerrar(); return; }
             trabajoT += dt * Partida.FactorTrabajo;
             if (haciendo == Haciendo.Cocinando && fogonCerca != null) jug.MirarA(fogonCerca.transform.position);
-            jug.Personaje.Anim?.Cocinando(Time.time, haciendo == Haciendo.Cocinando ? 0.45f : 1.1f);
+            if (haciendo == Haciendo.Hachando || haciendo == Haciendo.Changa) { jug.Personaje.Anim?.Cocinando(Time.time, 1.6f); MoverHacha(); }
+            else jug.Personaje.Anim?.Cocinando(Time.time, haciendo == Haciendo.Cocinando ? 0.45f : 1.1f);
             if (trabajoT < trabajoDur) return;
 
-            if (haciendo == Haciendo.Juntando)
+            if (haciendo == Haciendo.Changa)
+            {
+                Changas.Instancia?.TareaHecha();
+                Cerrar();
+            }
+            else if (haciendo == Haciendo.Hachando)
+            {
+                var a = arboles[trabajoArbol];
+                int n = LenaPorHachada(a.especie, Partida.Nivel(Partida.HACHA), rnd);
+                Partida.Ganar(Partida.HACHA, 1);
+                bool seca = Partida.Gastar(ClaveArbol(trabajoArbol), HACHADAS_POR_ARBOL, HORAS_RAMAS);
+                if (Partida.Dar(Combustible.LENA, n))
+                    Decir($"Hachaste {n} atado{(n > 1 ? "s" : "")} de leña de {a.especie}." + (seca ? " Al árbol ya no le quedan ramas secas." : ""));
+                Cerrar();
+            }
+            else if (haciendo == Haciendo.Juntando && trabajoMata >= 0)
+            {
+                bool bosta = Cardales.Instancia != null && Cardales.Instancia.Matas[trabajoMata].bosta;
+                int n = bosta ? 1 : 1 + rnd.Next(2);
+                if (Partida.Dar(bosta ? BOSTA : CARDO, n))
+                {
+                    Cardales.Instancia?.Juntar(trabajoMata);
+                    Decir(bosta ? "Juntaste una bosta seca. Huele poco, y arde." : $"Arrancaste {n} cardo{(n > 1 ? "s" : "")} seco{(n > 1 ? "s" : "")}. Pinchan, pero prenden enseguida.");
+                }
+                Cerrar();
+            }
+            else if (haciendo == Haciendo.Juntando)
             {
                 int n = rnd.Next(0, 4);
                 if (n == 0) Decir("Removiste el barro de la orilla y no salió nada.");
@@ -556,7 +855,12 @@ namespace Argentina1860
                 case Haciendo.Pescando: PanelPesca(); break;
                 case Haciendo.Juntando:
                 case Haciendo.Cocinando:
-                    Etiqueta(haciendo == Haciendo.Juntando ? "Juntando lombrices…  (Esc: dejar)" : $"Cocinando {receta?.nombre}…  (Esc: dejar)", Screen.height - 150);
+                case Haciendo.Hachando:
+                case Haciendo.Changa:
+                    string que = haciendo == Haciendo.Cocinando ? $"Cocinando {receta?.nombre}" : haciendo == Haciendo.Hachando ? "Hachando leña"
+                        : haciendo == Haciendo.Changa ? (Changas.Instancia != null ? Changas.Instancia.Haciendo : "Trabajando")
+                        : trabajoMata >= 0 ? "Juntando" : "Juntando lombrices";
+                    Etiqueta($"{que}…  (Esc: dejar)", Screen.height - 150);
                     Barra(new Rect(Screen.width / 2 - 120, Screen.height - 120, 240, 12), trabajoT / trabajoDur, new Color(0.55f, 0.36f, 0.16f));
                     break;
                 case Haciendo.Descansando:
@@ -594,7 +898,7 @@ namespace Argentina1860
             GUILayout.BeginVertical(sCaja, GUILayout.ExpandHeight(true));
             GUILayout.Label("Morral", sTitulo);
             GUILayout.Label($"$ {Partida.Monedas}  ·  Carga {Partida.Peso:0.#} de {Partida.CargaMaxima:0} kg{(Caballeriza.TieneCaballo ? " (con las alforjas del caballo)" : "")}", sTexto);
-            var habs = new[] { Partida.ARREO, Partida.COMERCIO, Partida.PESCA }.Concat(Partida.Habilidades).Distinct();
+            var habs = new[] { Partida.ARREO, Partida.COMERCIO, Partida.PESCA, Partida.HACHA }.Concat(Partida.Habilidades).Distinct();
             GUILayout.Label(string.Join("  ·  ", habs.Select(x => $"{Partida.NombreHabilidad(x)} nv {Partida.Nivel(x)}")), sAyuda);
             GUILayout.Space(6);
 
@@ -621,6 +925,22 @@ namespace Argentina1860
             }
             GUILayout.EndScrollView();
 
+            // armar un fogón propio (en el pago, con yesquero)
+            if (esPago && Partida.Cantidad(Combustible.YESQUERO) > 0)
+            {
+                bool puede = Combustible.PuedePrender(out var falta) && LugarParaFogon(out _, out falta);
+                GUILayout.BeginHorizontal();
+                GUI.enabled = puede;
+                if (GUILayout.Button("Armar un fogón acá", sBoton, GUILayout.Width(170)))
+                {
+                    if (ArmarFogon(out var porQue)) { Cerrar(); Decir("Juntaste unas piedras, armaste el fogón y lo prendiste con el yesquero."); }
+                    else panelMsg = $"No podés: {porQue}.";
+                }
+                GUI.enabled = true;
+                GUILayout.Label(puede ? $"Gasta lo que arde menos: cardos y bosta antes que leña (hay para {Combustible.Horas(Partida.Morral()):0.#} h de fuego)" : $"No se puede: {falta}", sAyuda);
+                GUILayout.EndHorizontal();
+            }
+
             GUILayout.Label(!string.IsNullOrEmpty(panelMsg) ? panelMsg : !string.IsNullOrEmpty(GUI.tooltip) ? GUI.tooltip : "I o Esc: cerrar", sAyuda);
             GUILayout.EndVertical();
             GUILayout.EndArea();
@@ -631,7 +951,26 @@ namespace Argentina1860
             float w = Mathf.Min(560, Screen.width - 32), h = Mathf.Min(400, Screen.height - 80);
             GUILayout.BeginArea(new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h));
             GUILayout.BeginVertical(sCaja, GUILayout.ExpandHeight(true));
-            GUILayout.Label("Junto al fogón", sTitulo);
+            GUILayout.Label(fogonCerca != null && fogonCerca.Propio ? "Junto a tu fogón" : "Junto al fogón", sTitulo);
+            if (fogonCerca != null)
+            {
+                string dura = fogonCerca.Reserva > 0.05f ? $"Le queda leña para {HorasYMinutos(fogonCerca.Reserva)}."
+                    : fogonCerca.Propio ? "Se está apagando: echale algo." : "Lo mantiene la gente del pago mientras cocina.";
+                GUILayout.Label(dura, sAyuda);
+                var quema = Partida.Morral().Where(x => x.o.Arde).ToList();
+                if (quema.Count > 0)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("Echar al fuego:", sAyuda, GUILayout.Width(100));
+                    GUI.enabled = fogonCerca.Reserva < Combustible.MAXIMO - 0.05f;
+                    foreach (var (o, n) in quema)
+                        if (GUILayout.Button($"{o.nombre} ×{n}", sBoton)) Combustible.Echar(fogonCerca, o);
+                    GUI.enabled = true;
+                    GUILayout.FlexibleSpace();
+                    GUILayout.EndHorizontal();
+                }
+                GUILayout.Space(4);
+            }
             scroll = GUILayout.BeginScrollView(scroll);
             var todas = Catalogo.RecetasEn(LugarReceta.Fogon).ToList();
             var sabe = todas.Where(Partida.Sabe).ToList();
