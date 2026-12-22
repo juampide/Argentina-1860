@@ -62,6 +62,73 @@ namespace Argentina1860
             return false;
         }
 
+        // ---------- siega (changas) ----------
+        // Lo segado se guarda por nombre del sembrado y dura toda la partida (también al ir y volver de Buenos Aires).
+        static readonly Dictionary<string, List<Rect>> segados = new Dictionary<string, List<Rect>>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void AlArrancar() => segados.Clear();
+
+        /// Vuelve todo el trigo a estar sin segar (partida nueva). Se ve al rearmar el sembrado.
+        public static void OlvidarSegados() => segados.Clear();
+
+        /// Solo el trigo maduro se siega.
+        public bool Segable => cultivo == Cultivo.Trigo && etapa == Etapa.Maduro;
+
+        /// Rectángulos ya segados, en coordenadas locales (x, z del objeto).
+        public IReadOnlyList<Rect> Segados => segados.TryGetValue(name, out var l) ? l : (IReadOnlyList<Rect>)System.Array.Empty<Rect>();
+
+        bool Segado(float lx, float lz)
+        {
+            if (!segados.TryGetValue(name, out var l)) return false;
+            foreach (var r in l) if (r.Contains(new Vector2(lx, lz))) return true;
+            return false;
+        }
+
+        /// Siega un rectángulo (coordenadas locales): queda el rastrojo y una gavilla parada en el medio.
+        /// Se rearma solo el cuadro de 50 m que toca, no el sembrado entero.
+        public void Segar(Rect r)
+        {
+            if (!segados.TryGetValue(name, out var l)) segados[name] = l = new List<Rect>();
+            l.Add(r);
+            var raiz = transform.Find(NOMBRE_GENERADO);
+            if (raiz == null || !Generado) return;
+
+            soloCuadros = new HashSet<(int, int)>();
+            foreach (var (ex, ez) in new[] { (r.xMin - 1, r.yMin - 1), (r.xMax + 1, r.yMin - 1), (r.xMin - 1, r.yMax + 1), (r.xMax + 1, r.yMax + 1) })
+                soloCuadros.Add(ClaveCuadro(ex, ez));
+            semBase = semilla * 97.13f;
+            cuadros = new Dictionary<(int, int), ObraMalla>();
+            Suelo();
+            if (cultivo == Cultivo.Trigo) Trigo(); else Maiz();
+            foreach (var k in soloCuadros)
+            {
+                var viejo = raiz.Find(NombreCuadro(k));
+                if (viejo != null)
+                {
+                    var mf = viejo.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) Destruir(mf.sharedMesh);
+                    // en Play se borra al final del cuadro: que no lo encuentre otra siega del mismo cuadro
+                    viejo.name += " (viejo)";
+                    viejo.gameObject.SetActive(false);
+                    Destruir(viejo.gameObject);
+                }
+                if (!cuadros.TryGetValue(k, out var o)) continue;
+                var go = o.Instanciar(NombreCuadro(k), raiz, Registrar);
+                if (go == null) continue;
+                go.hideFlags = FLAGS;
+                go.layer = gameObject.layer;
+            }
+            cuadros = null;
+            soloCuadros = null;
+        }
+
+        // al rearmar un solo cuadro, lo de los otros cuadros ni se calcula
+        HashSet<(int, int)> soloCuadros;
+        bool Fuera(float lx, float lz) => soloCuadros != null && !soloCuadros.Contains(ClaveCuadro(lx, lz));
+        static (int, int) ClaveCuadro(float lx, float lz) => (Mathf.FloorToInt(lx / CUADRO), Mathf.FloorToInt(lz / CUADRO));
+        static string NombreCuadro((int, int) k) => $"cuadro {k.Item1},{k.Item2}";
+
         // ---------- materiales ----------
         static string Mat(string nombre, string color)
         {
@@ -104,7 +171,7 @@ namespace Argentina1860
 
         ObraMalla Obra(float lx, float lz)
         {
-            var k = (Mathf.FloorToInt(lx / CUADRO), Mathf.FloorToInt(lz / CUADRO));
+            var k = ClaveCuadro(lx, lz);
             if (!cuadros.TryGetValue(k, out var o)) cuadros[k] = o = new ObraMalla { metrosTextura = MetrosTextura() };
             return o;
         }
@@ -118,8 +185,7 @@ namespace Argentina1860
             if (cultivo == Cultivo.Trigo) Trigo();
             else Maiz();
 
-            int n = 0;
-            foreach (var kv in cuadros) kv.Value.Instanciar($"cuadro {n++}", raiz, Registrar);
+            foreach (var kv in cuadros) kv.Value.Instanciar(NombreCuadro(kv.Key), raiz, Registrar);
             cuadros = null;
             PisoParaCaminar(raiz);
         }
@@ -147,14 +213,21 @@ namespace Argentina1860
             float paso = ancho * largo > 20000 ? 2.5f : 1.25f;
             float a = ancho / 2, l = largo / 2;
             int nx = Mathf.CeilToInt(ancho / paso), nz = Mathf.CeilToInt(largo / paso);
-            float hBase = etapa == Etapa.Arado ? 0.18f : 0.14f;   // un poco por encima: el terreno lejano se simplifica y sube
-            float H(float x, float z) => MapaPago.Mix(-0.12f, hBase + 0.04f * MapaPago.Hs(Mathf.Round(x * 3) * 31.7 + Mathf.Round(z * 3) * 17.3 + semBase), Orilla(x, z));
+            float H(float x, float z) => AltoSuelo(x, z);
             for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)
                 {
                     float x0 = -a + i * ancho / nx, x1 = -a + (i + 1) * ancho / nx, z0 = -l + j * largo / nz, z1 = -l + (j + 1) * largo / nz;
+                    if (Fuera((x0 + x1) / 2, (z0 + z1) / 2)) continue;
                     Obra((x0 + x1) / 2, (z0 + z1) / 2).Quad(mat, P(x0, z0, H(x0, z0)), P(x0, z1, H(x0, z1)), P(x1, z1, H(x1, z1)), P(x1, z0, H(x1, z0)));
                 }
+        }
+
+        /// Altura del suelo sobre el terreno: un poco por encima (el terreno lejano se simplifica y sube) y bajando en la orilla.
+        float AltoSuelo(float x, float z)
+        {
+            float hBase = etapa == Etapa.Arado ? 0.18f : 0.14f;
+            return MapaPago.Mix(-0.12f, hBase + 0.04f * MapaPago.Hs(Mathf.Round(x * 3) * 31.7 + Mathf.Round(z * 3) * 17.3 + semBase), Orilla(x, z));
         }
 
         /// El suelo del sembrado queda unos centímetros por encima del terreno: sin esto, el jugador y su caballo
@@ -210,9 +283,18 @@ namespace Argentina1860
                 for (int j = 0; j < nz; j++)
                 {
                     float h00 = hs[i, j], h01 = hs[i, j + 1], h11 = hs[i + 1, j + 1], h10 = hs[i + 1, j];
-                    if (Mathf.Max(Mathf.Max(h00, h01), Mathf.Max(h11, h10)) < alto * 0.12f) continue;   // orilla: se ve la tierra
                     float x0 = -a + i * ancho / nx, x1 = -a + (i + 1) * ancho / nx, z0 = -l + j * largo / nz, z1 = -l + (j + 1) * largo / nz;
-                    var o = Obra((x0 + x1) / 2, (z0 + z1) / 2);
+                    float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+                    if (Fuera(cx, cz)) continue;
+                    if (Segado(cx, cz))
+                    {
+                        // segado: queda el rastrojo, cortito, apenas sobre la tierra
+                        string rastrojo = Mat("rastrojo_trigo", PAJA);
+                        Obra(cx, cz).Quad(rastrojo, P(x0, z0, AltoSuelo(x0, z0) + 0.09f), P(x0, z1, AltoSuelo(x0, z1) + 0.09f), P(x1, z1, AltoSuelo(x1, z1) + 0.09f), P(x1, z0, AltoSuelo(x1, z0) + 0.09f));
+                        continue;
+                    }
+                    if (Mathf.Max(Mathf.Max(h00, h01), Mathf.Max(h11, h10)) < alto * 0.12f) continue;   // orilla: se ve la tierra
+                    var o = Obra(cx, cz);
                     o.Quad(mat, P(x0, z0, h00), P(x0, z1, h01), P(x1, z1, h11), P(x1, z0, h10));
                 }
         }
@@ -249,9 +331,15 @@ namespace Argentina1860
             if (etapa == Etapa.Arado || etapa == Etapa.Sembrado) return;
             EnOrilla(0.4f, (x, z, s) =>
             {
+                if (Fuera(x, z)) return;
                 var o = Obra(x, z);
                 var b = P(x, z, 0.02f);
                 float h = R(s + 2);
+                if (etapa == Etapa.Maduro && Segado(x, z))
+                {
+                    for (int k = 0; k < 2; k++) Hoja(o, PAJA, b, 0.1f + 0.1f * h, 0.05f, R(s + 3 + k) * 6.28f, 0.04f);
+                    return;
+                }
                 switch (etapa)
                 {
                     case Etapa.Brotando:
@@ -274,6 +362,26 @@ namespace Argentina1860
                 }
             });
             if (etapa == Etapa.Cosechado) Parvas();
+            if (etapa == Etapa.Maduro) GavillasSegadas();
+        }
+
+        /// En cada pedazo segado queda una gavilla parada (cinco atados apoyados entre sí), como en la siega a mano.
+        void GavillasSegadas()
+        {
+            if (!segados.TryGetValue(name, out var l)) return;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var c = l[i].center;
+                if (Fuera(c.x, c.y)) continue;
+                var o = Obra(c.x, c.y);
+                float giro = R(i * 11.3 + 300) * 6.28f;
+                for (int k = 0; k < 5; k++)
+                {
+                    float ang = giro + k * 1.256f;
+                    float x = c.x + Mathf.Cos(ang) * 0.4f, z = c.y + Mathf.Sin(ang) * 0.4f;
+                    Gavilla(o, P(x, z, AltoSuelo(x, z)), 1.0f, ang);
+                }
+            }
         }
 
         static void Hoja(ObraMalla o, string c, Vector3 b, float alto, float anchoHoja, float ang, float incl)

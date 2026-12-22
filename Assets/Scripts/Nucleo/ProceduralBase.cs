@@ -14,7 +14,7 @@ namespace Argentina1860
     public abstract class ProceduralBase : MonoBehaviour
     {
         public const string NOMBRE_GENERADO = "_generado";
-        const HideFlags FLAGS = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild | HideFlags.NotEditable;
+        protected const HideFlags FLAGS = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild | HideFlags.NotEditable;
 
         readonly List<Object> generados = new List<Object>();
         public bool Generado { get; private set; }

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 793d045adf8fd4154b978996577d31eb, type: 3}
+  m_Name: zanjeo
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.FichaChanga
+  id: zanjeo
+  nombre: Zanja del potrero
+  tipo: 1
+  patron: {fileID: 11400000, guid: ce9867b43d3e74c1296c2f0a925263b0, type: 2}
+  tareas: 8
+  segundosPorTarea: 7
+  horasParaVolver: 20
+  jornal: 10
+  habilidad: zanjeo
+  nivelInicial: 1
+  xpPorTarea: 0.5
+  alOfrecer:
+  - "Don Vicente quiere cerrar el potrero con zanja, que la hacienda se le mete en todos lados. Ah\xED te dej\xE9 la pala, las estacas y el hilo."
+  - Una vara de ancho y la tierra para un costado, que haga bordo. Ocho tramos y te pago el jornal.
+  alCobrar:
+  - "Derechita, como la hacen los vascos. Tom\xE1 lo tuyo."
+  instruccion: "Cav\xE1 la zanja siguiendo el hilo, de la estaca para adelante. Cada tramo es una tarea."
+  accion: Cavar la zanja con la pala

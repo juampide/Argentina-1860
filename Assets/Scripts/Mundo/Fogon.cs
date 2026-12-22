@@ -59,6 +59,27 @@ namespace Argentina1860
         /// Cuánto se cocinó el asado desde que se prendió (0 crudo, 1 dorado).
         public float Dorado { get; private set; }
 
+        /// Horas de leña que le echó el jugador: mientras quede, arde aunque no sea el horario (ver Combustible).
+        public float Reserva { get; private set; }
+        /// Lo armó el jugador: no tiene horario ni ronda, arde solo con lo que le echa.
+        public bool Propio { get; private set; }
+
+        public void Echar(float horas) => Reserva = Mathf.Min(Combustible.MAXIMO, Reserva + Mathf.Max(0, horas));
+
+        /// Fogón nuevo del jugador (piedras, dos troncos para sentarse), apagado hasta que se le eche algo.
+        public static Fogon Armar(Vector3 pos, Quaternion rot)
+        {
+            var go = new GameObject("Fogón del Gallego");
+            go.transform.SetPositionAndRotation(pos, rot);
+            var f = go.AddComponent<Fogon>();
+            f.Propio = true;
+            f.gente = 0;
+            f.coccion = Coccion.Nada;
+            f.siempre = false;
+            f.manana = f.tarde = Vector2.zero;
+            return f;
+        }
+
         static Vector3 v(float x, float y, float z) => new Vector3(x, y, z);
 
         protected override void Construir(Transform raiz)
@@ -237,17 +258,21 @@ namespace Argentina1860
             if (!Application.isPlaying || lenguas[0] == null) return;
             float h = Ambiente.Hora;
             float dh = horaPrev < 0 ? 0 : Mathf.Repeat(h - horaPrev, 24);
-            bool salto = horaPrev < 0 || dh > 0.5f;   // arranque o salto de hora: el fuego queda como corresponde
+            // arranque o salto de hora: el fuego queda como corresponde (el del jugador, en cambio, prende de a poco)
+            bool salto = (horaPrev < 0 && !Propio) || dh > 0.5f;
             horaPrev = h;
 
             bool horario = EnHorario(h);
-            // el fuego lo prende el que cocina cuando llega; sin ronda, se prende solo
-            bool prender = horario && (ronda == null || gente == 0 || ronda.CocineroEnPuesto || salto);
+            bool conLena = Reserva > 0;
+            if (conLena) Reserva = Mathf.Max(0, Reserva - dh);
+            // el fuego lo prende el que cocina cuando llega; sin ronda, se prende solo; con leña del jugador, arde igual
+            bool prender = conLena || (horario && (ronda == null || gente == 0 || ronda.CocineroEnPuesto || salto));
             if (salto)
             {
-                Fuego = horario ? 1 : 0;
+                bool arde = horario || conLena;
+                Fuego = arde ? 1 : 0;
                 Brasa = Fuego;
-                Hervor = horario ? 1 : 0;
+                Hervor = arde ? 1 : 0;
                 Dorado = horario ? 0.5f : 0;
             }
             else

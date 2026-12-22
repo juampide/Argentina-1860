@@ -17,11 +17,12 @@ Están migrados los dos mundos: el **pago** (campo, escena `Assets/Escenas/Pago.
 | H | silbarle al caballo para que venga |
 | O | darse el caballo (pruebas, hasta que esté la misión) |
 | P | darse $50 (pruebas; se apaga con `Caballeriza.TRUCOS`, igual que la O) |
-| F | pescar (mirando a la laguna o al arroyo), juntar lombrices en la orilla, cocinar o descansar en un fogón encendido |
+| F | pescar (mirando a la laguna o al arroyo), juntar lombrices en la orilla, hachar leña (con hacha, junto a un árbol), juntar cardos y bosta seca, prender un fogón apagado (con yesquero), cocinar, descansar o echarle leña a un fogón encendido, hacer la tarea de una changa (segar, cavar la zanja) junto a la estaca |
 | I | morral: lo que llevás, comer, tirar, habilidades y recetas |
 | M | mapa grande |
-| Esc | cerrar el mapa, la tienda o el morral; dejar de pescar o de cocinar |
+| Esc | cerrar el mapa, la tienda o el morral; dejar de pescar, de hachar o de cocinar |
 | 1 a 8 | viaje rápido a cada lugar del pago o junto a cada personaje de la ciudad (pruebas) |
+| Backspace | saltea la llegada en carreta (P1) y deja al Gallego en la mañana siguiente |
 | 9 | pasar del pago a Buenos Aires y viceversa (provisorio) |
 | 0 | cuadros por segundo y milisegundos por cuadro (el juego está limitado a 60 cuadros por segundo en `Juego/Rendimiento.cs`) |
 
@@ -36,7 +37,7 @@ Están migrados los dos mundos: el **pago** (campo, escena `Assets/Escenas/Pago.
 - **Minimapa** que gira con la cámara, con lugares y distancias, y **mapa grande** con la tecla M.
 - **Aspecto**: cámara isométrica, silueta del personaje cuando algo lo tapa, recorte tramado de árboles y cercos, suciedad procedural (barro, hollín, chorreaduras, grietas del adobe) y corrección de color polvorienta.
 - **Caballo propio** en los dos mundos: montar y bajarse, trote y galope con aliento, silbido para llamarlo. Cómo se consigue lo decide el guion (`Docs/guion/caballo.md`); por ahora la O lo da para probar.
-- **Economía y oficios** (`Docs/mundo/economia.md`): una sola partida para los dos mundos (plata, morral con peso, habilidades, recetas). Hambre y cansancio suaves, que solo dan desventajas. **Pesca** en la laguna y el arroyo (pejerrey, tararira, bagre, mojarra), con corcho y tensión de la línea. Lombrices en la orilla. **Recetas que se aprenden**: pescado asado en el fogón; pescado salado, que enseña Jacinta. La pulpería compra y vende según las fichas de objeto.
+- **Economía y oficios** (`Docs/mundo/economia.md`): una sola partida para los dos mundos (plata, morral con peso, habilidades, recetas). Hambre y cansancio suaves, que solo dan desventajas. **Pesca** en la laguna y el arroyo (pejerrey, tararira, bagre, mojarra), con corcho y tensión de la línea. Lombrices en la orilla. **Leña y fuego**: hachar en el monte o donde sea (el ombú no sirve), juntar cardos y bosta seca en la pampa, prender fogones apagados con el yesquero y armar uno propio desde el morral. **Changas a jornal** que da Anselmo: siega del trigo (el trigal queda segado, con sus gavillas) y zanja del potrero, que se cobran al terminar. **Recetas que se aprenden**: pescado asado en el fogón; pescado salado, que enseña Jacinta. La pulpería compra y vende según las fichas de objeto.
 - **Buenos Aires**: la ciudad armada desde el plano del Departamento Topográfico de 1867. Son 3.612 manzanas: en el centro, lotes con casas de paredes pastel, techos de teja o planos con cornisa, zócalo, puertas, ventanas con reja y balcones; más lejos, volúmenes simples. Veredas elevadas con cordón, calles empedradas, 35.660 árboles y farolas. Plaza de la Victoria con la Pirámide de Mayo, el Cabildo y la Recova, 16 iglesias (con la Catedral) y el río. Misión "La carta urgente" (Anselmo → Remedios → el sacristán → Anselmo) con haz de luz sobre el objetivo, ocho personajes, transeúntes, carros con caballo y minimapa.
 
 ## Qué se puede editar (diseño)
@@ -89,7 +90,7 @@ Una vez que el diseño empiece a editar el terreno o las construcciones a mano, 
 - `Pago/LoteoPago` (datos del loteo) y `Pago/RelievePago` (rehace relieve, suelo y árboles a partir del loteo).
 - `Personajes/`: `Aspecto`, `FichaPersonaje`, `ConstructorPersonaje` (de `personaje.js`), animación y `NPC`.
 - `Juego/`: cámara isométrica, control del jugador (a pie y a caballo), diálogos y HUD (provisorio, IMGUI). `Caballeriza` (el caballo del jugador entre mundos, montar, silbar) y `CaballoMontable` (el caballo con recado, aliento y llamado) se instalan solos, sin estar en las escenas.
-- `Economia/`: `Partida` (plata, morral, habilidades, recetas, hambre y cansancio; pasa de un mundo al otro), `FichaObjeto`, `FichaReceta`, `Catalogo` (lee las fichas de `Resources`), `Recetario`, `LancePesca` (la pesca sin pantalla) y `Oficios` (morral, pesca, lombrices y fogón; se instala solo, como `Caballeriza`).
+- `Economia/`: `Partida` (plata, morral, habilidades, recetas, hambre y cansancio; pasa de un mundo al otro), `FichaObjeto`, `FichaReceta`, `Catalogo` (lee las fichas de `Resources`), `Recetario`, `LancePesca` (la pesca sin pantalla), `Combustible` (qué se quema para prender y cuánto dura), `Cardales` (cardos y bosta del pago, cerca del jugador), `FichaChanga` y `Changas` (trabajos a jornal: el panel de Anselmo, las estacas, la siega con `Sembrado.Segar` y la zanja) y `Oficios` (morral, pesca, lombrices, hacha, cardos y fogón; se instala solo, como `Caballeriza`).
 - `Ciudad/`: `DatosCiudad` (lee el plano: `Assets/Datos/Ciudad`), `Ciudad` (arma manzanas, monumentos, iglesias, farolas, suelo y río), `ArbolesCiudad` (árboles por GPU), `ModelosCiudad` (carro y texturas pintadas por código) y `JuegoCiudad` (misión, personajes, transeúntes, carros, minimapa).
 - `Editor/`: los generadores del pago y de la ciudad (menú *Argentina 1860*), los datos del elenco y `FichasEconomia` (*Argentina 1860 → Economía → Crear las fichas que falten*: no pisa las existentes).
 
@@ -99,8 +100,8 @@ El código del juego está en el ensamblado `Argentina1860` (`Assets/Scripts`) y
 
 Menú **Argentina 1860 → Tests**, o la ventana *Window → General → Test Runner*. El resumen queda en `Logs/tests.txt`.
 
-- **Tests de lógica** (`EditMode`, unos 3 segundos): conversión de coordenadas y colores, caras de las mallas, agua del pago, obstáculos y veredas de la ciudad, datos del plano de 1867, precios de la pulpería, aliento del caballo, morral, recetas, hambre y cansancio, el lance de pesca y que las fichas de objeto y receta estén completas.
-- **Tests del juego** (`PlayMode`, unos 45 segundos): cargan el pago y la ciudad y revisan que el jugador esté en el piso, que estén los personajes, que las casas bloqueen y las veredas se suban, que el caballo galope, se baje, venga al silbarle y cambie de mundo montado, que se pueda pescar en la laguna y que la plata y el morral pasen a la ciudad. Cualquier error en la consola hace fallar el test. Hay que guardar la escena antes de correrlos.
+- **Tests de lógica** (`EditMode`, unos 3 segundos): conversión de coordenadas y colores, caras de las mallas, agua del pago, obstáculos y veredas de la ciudad, datos del plano de 1867, precios de la pulpería, aliento del caballo, morral, recetas, hambre y cansancio, el lance de pesca, qué se quema para prender un fuego, las reglas para hachar, lo que se gasta y vuelve con las horas y que las fichas de objeto y receta estén completas.
+- **Tests del juego** (`PlayMode`, cerca de un minuto y medio): cargan el pago y la ciudad y revisan que el jugador esté en el piso, que estén los personajes, que las casas bloqueen y las veredas se suban, que el caballo galope, se baje, venga al silbarle y cambie de mundo montado, que se pueda pescar en la laguna, hachar en el monte y en tierra con dueño, juntar cardos, armar un fogón propio que prende y gasta leña, hacer la siega con Anselmo de punta a punta (elegirla, segar, cobrar), cavar la zanja y dejarla cobrando lo hecho, y que la plata y el morral pasen a la ciudad. Cualquier error en la consola hace fallar el test. Hay que guardar la escena antes de correrlos.
 
 Conviene correr los dos antes de subir cambios de código.
 

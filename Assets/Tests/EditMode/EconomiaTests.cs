@@ -189,6 +189,67 @@ namespace Argentina1860.Tests
             Assert.AreEqual(EstadoLance.Temprano, Jugar(l => true, 0.4f, 1), "si tira antes de que pique, no hay nada");
         }
 
+        // ---------- leña y fuego ----------
+        [Test]
+        public void Fuego_ParaPrender_UsaPrimeroLoQueArdePoco()
+        {
+            var cardo = Obj("cardo", 0.3f); cardo.arde = 0.3f;
+            var bosta = Obj("bosta", 0.5f); bosta.arde = 0.6f;
+            var lena = Obj("lena", 2); lena.arde = 2;
+            var morral = new List<(FichaObjeto, int)> { (lena, 1), (bosta, 1), (cardo, 2) };
+
+            var q = Combustible.QueQuemar(morral, 1);
+            Assert.IsNotNull(q);
+            Assert.AreEqual(2, q.Where(x => x.o == cardo).Sum(x => x.n), "primero los cardos");
+            Assert.AreEqual(1, q.Where(x => x.o == bosta).Sum(x => x.n), "después la bosta");
+            Assert.IsFalse(q.Any(x => x.o == lena), "la leña se guarda si alcanza con lo otro");
+
+            Assert.IsNull(Combustible.QueQuemar(new List<(FichaObjeto, int)> { (cardo, 2) }, 1), "dos cardos no alcanzan para prender");
+            Assert.AreEqual(3.2f, Combustible.Horas(morral), 1e-4f);
+        }
+
+        [Test]
+        public void Fuego_HaceFaltaYesqueroYAlgoQueArda()
+        {
+            var yesquero = Obj("yesquero", 0.1f);
+            var lena = Obj("lena", 2); lena.arde = 2;
+            Catalogo.Usar(new[] { yesquero, lena }, new FichaReceta[0]);
+
+            Assert.IsFalse(Combustible.PuedePrender(out var porQue));
+            StringAssert.Contains("yesquero", porQue);
+            Partida.Dar(yesquero);
+            Assert.IsFalse(Combustible.PuedePrender(out porQue));
+            StringAssert.Contains("leña", porQue);
+            Partida.Dar(lena);
+            Assert.IsTrue(Combustible.PuedePrender(out _));
+        }
+
+        [Test]
+        public void Mundo_LoQueSeGasta_VuelveConLasHoras()
+        {
+            Assert.IsFalse(Partida.Gastar("arbol7", 3, 48));
+            Assert.IsFalse(Partida.Gastar("arbol7", 3, 48));
+            Assert.IsFalse(Partida.Agotado("arbol7"), "con dos hachadas todavía tiene ramas");
+            Assert.IsTrue(Partida.Gastar("arbol7", 3, 48), "la tercera lo deja sin ramas");
+            Assert.IsTrue(Partida.Agotado("arbol7"));
+            Assert.IsFalse(Partida.Agotado("arbol8"), "los otros árboles no se tocan");
+            Partida.Horas += 47;
+            Assert.IsTrue(Partida.Agotado("arbol7"));
+            Partida.Horas += 2;
+            Assert.IsFalse(Partida.Agotado("arbol7"), "a los dos días vuelve a tener ramas");
+        }
+
+        [Test]
+        public void Hachar_ElOmbuNoSirve()
+        {
+            Assert.IsNull(Oficios.MotivoParaNoHachar("tala"));
+            Assert.IsNull(Oficios.MotivoParaNoHachar("sauce"));
+            StringAssert.Contains("ombú", Oficios.MotivoParaNoHachar("ombu"));
+            var rnd = new System.Random(1);
+            Assert.AreEqual(2, Oficios.LenaPorHachada("coronillo", 1, rnd));
+            Assert.AreEqual(1, Oficios.LenaPorHachada("sauce", 1, rnd));
+        }
+
         // ---------- las fichas del diseño ----------
         [Test]
         public void Fichas_ObjetosYRecetasCompletos()
@@ -203,6 +264,7 @@ namespace Argentina1860.Tests
                 Assert.GreaterOrEqual(o.peso, 0, o.id);
                 if (o.pulperiaVende || o.pulperiaCompra) Assert.GreaterOrEqual(o.precio, 1, $"{o.id} se compra o vende en la pulpería sin precio");
                 if (o.tipo == TipoObjeto.Pescado) Assert.IsTrue(o.enLaguna || o.enArroyo, $"el pez {o.id} no vive en ningún lado");
+                if (o.categoria == "combustible") Assert.Greater(o.arde, 0, $"{o.id} es combustible pero no arde (campo 'arde' de la ficha)");
             }
             var repetidos = objs.GroupBy(o => o.id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             Assert.IsEmpty(repetidos, "ids repetidos: " + string.Join(", ", repetidos));
@@ -234,6 +296,49 @@ namespace Argentina1860.Tests
                     Assert.That(espera, Is.InRange(2f, 15f));
                 }
             Assert.IsTrue(Catalogo.Objetos.Any(o => o.tipo == TipoObjeto.Pescado && o.pulperiaCompra), "la pulpería tiene que comprar algún pescado");
+        }
+
+        [Test]
+        public void Fichas_SePuedePrenderFuegoDesdeCero()
+        {
+            Catalogo.Olvidar();
+            Assert.IsTrue(Catalogo.Buscar(Combustible.YESQUERO)?.pulperiaVende ?? false, "la pulpería tiene que vender el yesquero");
+            Assert.IsTrue(Catalogo.Buscar(Combustible.HACHA)?.pulperiaVende ?? false, "la pulpería tiene que vender el hacha");
+            var lena = Catalogo.Buscar(Combustible.LENA);
+            Assert.IsNotNull(lena, "falta la ficha de la leña");
+            Assert.GreaterOrEqual(lena.arde, Combustible.PARA_PRENDER, "un atado de leña tendría que alcanzar para prender");
+            Assert.IsTrue(Catalogo.Objetos.Any(o => o.Arde && o.precio == 0), "tiene que haber combustible gratis (cardo, bosta)");
+        }
+
+        [Test]
+        public void Changa_PagaYRapidezSubenConElNivel()
+        {
+            var f = ScriptableObject.CreateInstance<FichaChanga>();
+            creados.Add(f);
+            f.jornal = 12; f.tareas = 10; f.segundosPorTarea = 5;
+            Assert.AreEqual(12, f.Paga(1));
+            Assert.Greater(f.Paga(5), f.Paga(1), "a más nivel, mejor jornal");
+            Assert.Less(f.Duracion(5), f.Duracion(1), "a más nivel, más rápido");
+            Assert.AreEqual(0, f.PagaParcial(0, 1), "sin hacer nada no se cobra");
+            Assert.AreEqual(6, f.PagaParcial(5, 1), "a mitad del jornal, la mitad de la paga");
+            Assert.AreEqual(f.Paga(1), f.PagaParcial(10, 1));
+        }
+
+        [Test]
+        public void Fichas_ChangasCompletas()
+        {
+            var fichas = Resources.LoadAll<FichaChanga>(Changas.CARPETA);
+            Assert.IsNotEmpty(fichas, "no hay fichas de changa en Resources/Changas");
+            Assert.AreEqual(fichas.Length, fichas.Select(f => f.id).Distinct().Count(), "hay changas con el mismo id");
+            foreach (var f in fichas)
+            {
+                Assert.IsFalse(string.IsNullOrEmpty(f.id), $"{f.name}: falta el id");
+                Assert.IsNotNull(f.patron, $"{f.id}: falta el patrón (quién da el trabajo)");
+                Assert.IsFalse(string.IsNullOrEmpty(f.habilidad), $"{f.id}: falta la habilidad");
+                Assert.Greater(f.jornal, 0, $"{f.id}: el jornal es gratis");
+                Assert.IsNotEmpty(f.alOfrecer ?? new string[0], $"{f.id}: el patrón no dice nada al dar el trabajo");
+            }
+            Assert.IsTrue(fichas.Any(f => f.tipo == TipoChanga.Siega && f.nivelInicial > 1), "el Gallego es labrador: la siega la sabe de antes");
         }
     }
 }

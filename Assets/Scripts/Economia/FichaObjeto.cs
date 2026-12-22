@@ -7,7 +7,7 @@ namespace Argentina1860
 
     /// <summary>
     /// Ficha de un objeto que se puede llevar en el morral: mercadería de la pulpería, herramientas, carnada,
-    /// pescados, comida y materiales. La edita el diseño. Tiene que estar en <c>Assets/Resources/Objetos</c>
+    /// pescados, comida, materiales y combustible. La edita el diseño. Tiene que estar en <c>Assets/Resources/Objetos</c>
     /// para que el juego la encuentre.
     /// </summary>
     [CreateAssetMenu(menuName = "Argentina 1860/Ficha de objeto")]
@@ -39,6 +39,10 @@ namespace Argentina1860
         [Tooltip("Lo que dice el Gallego al comerlo (vacío = aviso genérico)")]
         public string alComer;
 
+        [Header("Fuego (leña y combustible)")]
+        [Tooltip("Horas de fuego (del reloj del juego) que da al echarlo a un fogón. 0 = no arde. Lo que arde poco se usa primero para prender")]
+        [Min(0)] public float arde;
+
         [Header("Pesca (solo pescados)")]
         [Tooltip("Pica en la laguna")]
         public bool enLaguna;
@@ -54,6 +58,7 @@ namespace Argentina1860
         [Min(1)] public int nivelMinimo = 1;
 
         public bool SeCome => alimenta > 0;
+        public bool Arde => arde > 0;
     }
 
     /// Cuándo pica más un pez.

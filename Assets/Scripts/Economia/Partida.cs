@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Argentina1860
 {
     /// Qué está haciendo el Gallego (para el hambre y el cansancio).
-    public enum Actividad { Quieto, Caminando, Corriendo, Montado, Trabajando, Descansando }
+    public enum Actividad { Quieto, Caminando, Corriendo, Montado, Trabajando, Descansando, TrabajoPesado }
 
     /// <summary>
     /// El estado del jugador que pasa de un mundo al otro: plata, morral, habilidades, recetas que sabe, hambre y
@@ -28,7 +28,7 @@ namespace Argentina1860
         public const float CARGA_A_PIE = 15, CARGA_CON_CABALLO = 40;
 
         // ---------- habilidades ----------
-        public const string ARREO = "arreo", COMERCIO = "comercio", PESCA = "pesca";
+        public const string ARREO = "arreo", COMERCIO = "comercio", PESCA = "pesca", HACHA = "hacha";
         /// Experiencia por nivel.
         public const float XP_NIVEL = 6;
         static readonly Dictionary<string, float> xp = new Dictionary<string, float>();
@@ -42,6 +42,12 @@ namespace Argentina1860
         public const float MINUTOS_HAMBRE = 30;
         /// Desde dónde se nota (avisos y desventajas).
         public const float UMBRAL = 0.7f;
+
+        // ---------- reloj y cosas del mundo que se gastan ----------
+        /// Horas del juego que pasaron desde que arrancó la partida (las cuenta Oficios con el reloj de Ambiente).
+        public static double Horas;
+        static readonly Dictionary<string, double> agotado = new Dictionary<string, double>();
+        static readonly Dictionary<string, int> usos = new Dictionary<string, int>();
 
         /// Avisos para mostrar en pantalla (hambre, objetos que no entran, niveles).
         public static event Action<string> Aviso;
@@ -63,6 +69,29 @@ namespace Argentina1860
             objetos.Clear(); costo.Clear(); xp.Clear(); recetas.Clear();
             Hambre = 0.15f; Cansancio = 0;
             avisoHambre = avisoCansancio = 0;
+            Horas = 0; agotado.Clear(); usos.Clear();
+            Changas.Reiniciar();
+        }
+
+        // ---------- cosas del mundo que se gastan y vuelven ----------
+        /// Una cosa del mundo (las ramas secas de un árbol, una mata de cardo) se gastó y todavía no volvió.
+        public static bool Agotado(string clave)
+        {
+            if (!agotado.TryGetValue(clave, out var hasta)) return false;
+            if (Horas < hasta) return true;
+            agotado.Remove(clave);
+            return false;
+        }
+
+        /// Usa una vez una cosa del mundo que aguanta <paramref name="veces"/> usos. Al gastarse del todo vuelve
+        /// después de <paramref name="horasParaVolver"/> horas del juego. Devuelve true si con este uso se agotó.
+        public static bool Gastar(string clave, int veces, float horasParaVolver)
+        {
+            int n = (usos.TryGetValue(clave, out var u) ? u : 0) + 1;
+            if (n < veces) { usos[clave] = n; return false; }
+            usos.Remove(clave);
+            agotado[clave] = Horas + horasParaVolver;
+            return true;
         }
 
         static void Avisar(string t) => Aviso?.Invoke(t);
@@ -137,7 +166,7 @@ namespace Argentina1860
 
         public static string NombreHabilidad(string hab) => hab switch
         {
-            ARREO => "Arreo", COMERCIO => "Comercio", PESCA => "Pesca",
+            ARREO => "Arreo", COMERCIO => "Comercio", PESCA => "Pesca", HACHA => "Hacha",
             _ => hab.Length > 0 ? char.ToUpper(hab[0]) + hab.Substring(1) : hab,
         };
 
@@ -161,12 +190,13 @@ namespace Argentina1860
         /// Hace pasar el tiempo para el hambre y el cansancio.
         public static void Pasar(float dt, Actividad a)
         {
-            float hambre = dt / (MINUTOS_HAMBRE * 60) * (a == Actividad.Trabajando ? 1.5f : a == Actividad.Corriendo ? 1.3f : 1);
+            float hambre = dt / (MINUTOS_HAMBRE * 60) * (a == Actividad.TrabajoPesado ? 1.8f : a == Actividad.Trabajando ? 1.5f : a == Actividad.Corriendo ? 1.3f : 1);
             Hambre = Mathf.Clamp01(Hambre + hambre);
 
             float c = a switch
             {
                 Actividad.Corriendo => dt / 240f,
+                Actividad.TrabajoPesado => dt / 180f,   // hachar: unas 20 hachadas seguidas cansan bastante
                 Actividad.Trabajando => dt / 600f,
                 Actividad.Caminando => dt / 2700f,
                 Actividad.Montado => dt / 3600f,
