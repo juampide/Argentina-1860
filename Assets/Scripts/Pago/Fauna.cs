@@ -104,6 +104,7 @@ namespace Argentina1860
             public Vector2 ofs, nido, casa;
             public float alerta, quieto, echado, vuelo, vueloT, comida, cuidado = 1;
             public bool muerto, escondido, manso, faenado;
+            public float furia, golpeT, atkT = -1f, vida = -1; public bool pego;   // la manada defiende al animal que mataste: embiste a quien lo hizo
             public float muertoT;
             public Animal presa;
             public Vector2 huidaDe;

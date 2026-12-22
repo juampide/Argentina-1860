@@ -21,6 +21,18 @@ namespace Argentina1860
         {
             var cargados = Resources.LoadAll<AnimationClip>("Animaciones");
             if (cargados.Length == 0) return;
+            // Los clips traen los dedos fijos en reposo y pisarían la mano cerrada o relajada que se arma por código: se les quitan esas curvas (en copias, sin tocar los archivos).
+            var rutasDedos = RutasDedos(raiz);
+            if (rutasDedos.Count > 0)
+            {
+                for (int i = 0; i < cargados.Length; i++)
+                {
+                    var copia = Object.Instantiate(cargados[i]); copia.name = cargados[i].name;
+                    foreach (var ruta in rutasDedos)
+                        foreach (var prop in PROPS_TRANSFORM) copia.SetCurve(ruta, typeof(Transform), prop, null);
+                    cargados[i] = copia;
+                }
+            }
             var animator = raiz.GetComponent<Animator>();
             if (animator == null) animator = raiz.gameObject.AddComponent<Animator>();
             animator.runtimeAnimatorController = null; animator.applyRootMotion = false;
@@ -42,6 +54,29 @@ namespace Argentina1860
             posReposo = new Vector3[todosHuesos.Length]; rotReposo = new Quaternion[todosHuesos.Length]; escReposo = new Vector3[todosHuesos.Length];
             for (int i = 0; i < todosHuesos.Length; i++) { posReposo[i] = todosHuesos[i].localPosition; rotReposo[i] = todosHuesos[i].localRotation; escReposo[i] = todosHuesos[i].localScale; }
             grafo.Play();
+        }
+
+        static readonly string[] PROPS_TRANSFORM =
+        {
+            // Unity solo deja quitar la curva entera (no un eje suelto): por eso van los nombres sin ".x"
+            "m_LocalRotation", "m_LocalPosition", "m_LocalScale", "m_LocalEuler",
+        };
+
+        /// Rutas (desde la raíz del animador) de todas las falanges de los dedos del modelo.
+        static List<string> RutasDedos(Transform raiz)
+        {
+            var rutas = new List<string>();
+            foreach (var t in raiz.GetComponentsInChildren<Transform>(true))
+            {
+                var n = t.name;
+                if (n.Length < 8 || !(n.StartsWith("Thumb_") || n.StartsWith("Index_") || n.StartsWith("Middle_") || n.StartsWith("Ring_") || n.StartsWith("Pinky_"))) continue;
+                if (!char.IsDigit(n[n.IndexOf('_') + 1])) continue;
+                var partes = new List<string>();
+                for (var p = t; p != null && p != raiz; p = p.parent) partes.Add(p.name);
+                partes.Reverse();
+                rutas.Add(string.Join("/", partes));
+            }
+            return rutas;
         }
 
         int IndiceClip(string nombre) => nombresClips == null ? -1 : System.Array.IndexOf(nombresClips, nombre);
@@ -112,6 +147,7 @@ namespace Argentina1860
         {
             if (!TieneClip(nombre)) return 0f;
             ReposoLimpio();
+            Mano(0, PoseMano.Relajada, 0f); Mano(1, PoseMano.Relajada, 0f);   // los dedos no vienen en los clips: se cierran o se relajan acá
             Pedir(nombre, 1f);
             AplicarClips();
             var p = playables[IndiceClip(nombre)];
@@ -131,6 +167,7 @@ namespace Argentina1860
             grafo.Evaluate(0f);
         }
 
+        static void Liberar(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
         public void Liberar() { if (grafo.IsValid()) grafo.Destroy(); }
 
         public Transform cuerpo, torso, cab;
@@ -142,7 +179,9 @@ namespace Argentina1860
         float hablaW, cuerpoX;
 
         // ---------- manos y dedos (solo modelos con esqueleto) ----------
-        public enum PoseMano { Relajada, Abierta, Senalar, Cuenta, PalmaArriba, Puno }
+        public enum PoseMano { Relajada, Abierta, Senalar, Cuenta, PalmaArriba, Puno, Empunar }
+        /// La mano del arma (Hand_L) se cierra sobre el mango; con los puños, las dos manos se cierran.
+        public bool EmpunaArma, PunosCerrados;
         // curvatura de cada dedo (0 estirado, 1 cerrado): pulgar, índice, medio, anular, meñique
         static readonly float[][] POSES =
         {
@@ -152,6 +191,7 @@ namespace Argentina1860
             new[] { 0.20f, 0.05f, 0.10f, 0.85f, 0.90f },   // Cuenta (dos dedos)
             new[] { 0.05f, 0.12f, 0.16f, 0.20f, 0.26f },   // PalmaArriba
             new[] { 0.70f, 0.90f, 0.95f, 0.95f, 0.95f },   // Puño
+            new[] { 0.60f, 0.80f, 0.82f, 0.84f, 0.86f },   // Empuñar (cierra sobre un mango fino; medido con Arte/blender/empunar.py)
         };
         static readonly float[] MAX_DEDO = { 80f, 95f, 70f }, MAX_PULGAR = { 20f, 30f, 25f };   // grados por falange con curvatura 1
         struct Falange { public Transform t; public Quaternion reposo, cc; public Vector3 eje; }
@@ -177,8 +217,92 @@ namespace Argentina1860
         }
         Vector3 dirDedo;
 
+        // ---------- pesos de los dedos ----------
+        // En los modelos de Blender los huesos de la mano llegan hasta las puntas, así que los vértices de los dedos quedaron atados en parte a la mano
+        // (que no se dobla): al cerrar el puño las puntas quedaban estiradas, sobre todo el meñique. Acá se pasa ese peso al hueso de dedo más cercano.
+        static readonly Dictionary<Mesh, Mesh> mallasArregladas = new Dictionary<Mesh, Mesh>();
+        static readonly HashSet<Mesh> mallasListas = new HashSet<Mesh>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OlvidarMallas() { mallasArregladas.Clear(); mallasListas.Clear(); }   // el proyecto no recarga el dominio al dar Play
+
+        static void ArreglarPesosDedos(Transform raiz)
+        {
+            foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh;
+                if (mesh == null || mallasListas.Contains(mesh)) continue;
+                var bones = smr.bones;
+                bool tieneManos = false;
+                foreach (var b in bones) if (b != null && (b.name == "Hand_L" || b.name == "Hand_R")) tieneManos = true;
+                if (!tieneManos) continue;
+                if (mallasArregladas.TryGetValue(mesh, out var hecha)) { smr.sharedMesh = hecha; continue; }
+                if (!mesh.isReadable) continue;
+                var copia = Object.Instantiate(mesh); copia.name = mesh.name;
+                var pesos = copia.boneWeights; var vs = copia.vertices; var bp = copia.bindposes;
+                if (pesos.Length != vs.Length || bp.Length != bones.Length) { Liberar(copia); continue; }
+                Vector3 PosBase(int i) => (Vector3)bp[i].inverse.GetColumn(3);
+                int Indice(string n) { for (int i = 0; i < bones.Length; i++) if (bones[i] != null && bones[i].name == n) return i; return -1; }
+                bool cambio = false;
+                foreach (var suf in new[] { "L", "R" })
+                {
+                    int ih = Indice("Hand_" + suf), im1 = Indice("Middle_1_" + suf);
+                    if (ih < 0 || im1 < 0) continue;
+                    // segmentos de los dedos (sin el pulgar), con la última falange alargada para cubrir la punta
+                    var segs = new List<(int hueso, Vector3 a, Vector3 b)>();
+                    bool completo = true;
+                    foreach (var dedo in new[] { "Index", "Middle", "Ring", "Pinky" })
+                    {
+                        Vector3 prev = Vector3.zero;
+                        for (int k = 1; k <= 3; k++)
+                        {
+                            int ib = Indice(dedo + "_" + k + "_" + suf);
+                            if (ib < 0) { completo = false; break; }
+                            Vector3 a = PosBase(ib), b;
+                            if (k < 3) { int ic = Indice(dedo + "_" + (k + 1) + "_" + suf); if (ic < 0) { completo = false; break; } b = PosBase(ic); prev = b - a; }
+                            else b = a + prev * 3f;
+                            segs.Add((ib, a, b));
+                        }
+                    }
+                    if (!completo) continue;
+                    Vector3 mano = PosBase(ih), dedosDir = (PosBase(im1) - mano).normalized;
+                    float nudillo = Vector3.Dot(PosBase(im1) - mano, dedosDir);
+                    for (int v = 0; v < vs.Length; v++)
+                    {
+                        var w = pesos[v];
+                        float hw = 0; int slot = -1;
+                        if (w.boneIndex0 == ih && w.weight0 > 0) { hw = w.weight0; slot = 0; }
+                        else if (w.boneIndex1 == ih && w.weight1 > 0) { hw = w.weight1; slot = 1; }
+                        else if (w.boneIndex2 == ih && w.weight2 > 0) { hw = w.weight2; slot = 2; }
+                        else if (w.boneIndex3 == ih && w.weight3 > 0) { hw = w.weight3; slot = 3; }
+                        if (slot < 0) continue;
+                        if (Vector3.Dot(vs[v] - mano, dedosDir) < nudillo) continue;   // la palma y el dorso siguen con la mano
+                        int mejor = -1; float md = float.MaxValue;
+                        foreach (var s in segs)
+                        {
+                            var ab = s.b - s.a; float t = Mathf.Clamp01(Vector3.Dot(vs[v] - s.a, ab) / Mathf.Max(1e-9f, ab.sqrMagnitude));
+                            float d = (vs[v] - (s.a + ab * t)).sqrMagnitude;
+                            if (d < md) { md = d; mejor = s.hueso; }
+                        }
+                        if (mejor < 0) continue;
+                        // el peso de la mano pasa al hueso de dedo (si ya estaba entre los influyentes, se suma)
+                        int[] bi = { w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3 };
+                        float[] bw = { w.weight0, w.weight1, w.weight2, w.weight3 };
+                        int ya = -1; for (int q = 0; q < 4; q++) if (q != slot && bi[q] == mejor && bw[q] > 0) ya = q;
+                        if (ya >= 0) { bw[ya] += hw; bw[slot] = 0; } else { bi[slot] = mejor; }
+                        w.boneIndex0 = bi[0]; w.boneIndex1 = bi[1]; w.boneIndex2 = bi[2]; w.boneIndex3 = bi[3];
+                        w.weight0 = bw[0]; w.weight1 = bw[1]; w.weight2 = bw[2]; w.weight3 = bw[3];
+                        pesos[v] = w; cambio = true;
+                    }
+                }
+                if (cambio) { copia.boneWeights = pesos; mallasArregladas[mesh] = copia; mallasListas.Add(copia); smr.sharedMesh = copia; }
+                else { Liberar(copia); mallasListas.Add(mesh); }
+            }
+        }
+
         void EnlazarManos(Transform raiz)
         {
+            ArreglarPesosDedos(raiz);
             var d = new Falange[2][,];
             var m = new Falange[2];
             for (int i = 0; i < 2; i++)
@@ -211,6 +335,8 @@ namespace Argentina1860
         public void Mano(int i, PoseMano pose, float flex = 0f)
         {
             if (dedos == null || i < 0 || i >= 2) return;
+            if (PunosCerrados) pose = PoseMano.Puno;
+            else if (i == 1 && EmpunaArma) pose = PoseMano.Empunar;
             float dt = Time.deltaTime;
             var objetivo = POSES[(int)pose];
             for (int j = 0; j < 5; j++)

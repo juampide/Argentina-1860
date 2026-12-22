@@ -249,8 +249,31 @@ namespace Argentina1860
 
         Vector3 PuntoCorte(float a, float lado = 0f)
         {
-            var f = new Vector3(Mathf.Sin(yawVaca), 0, Mathf.Cos(yawVaca)); var d = new Vector3(Mathf.Cos(yawVaca), 0, -Mathf.Sin(yawVaca));
-            var p = sitio + f * a + d * lado; p.y = sitio.y + 0.4f; return p;
+            CuerpoReal();
+            var p = cenV + fV * (a * escA) + dV * lado; p.y = sitio.y + 0.4f; return p;
+        }
+
+        // Dónde está de verdad el animal: con la animación de muerte el cuerpo no queda donde lo dice el ángulo, así que se mide
+        // (centro de la malla y hueso de la cabeza). fV mira hacia la cabeza, dV hacia el costado donde trabaja el Gallego.
+        Vector3 cenV, fV = Vector3.forward, dV = Vector3.right; int cuerpoFrame = -1; Transform cabezaV; float escA = 1f;
+        void CuerpoReal()
+        {
+            if (cuerpoFrame == Time.frameCount) return;
+            cuerpoFrame = Time.frameCount;
+            fV = new Vector3(Mathf.Sin(yawVaca), 0, Mathf.Cos(yawVaca)); cenV = sitio; escA = 1f;
+            if (vacaGO != null && cae > 0.6f)
+            {
+                var b = new Bounds(); bool pri = true;
+                foreach (var r in vacaGO.GetComponentsInChildren<Renderer>()) { if (pri) { b = r.bounds; pri = false; } else b.Encapsulate(r.bounds); }
+                if (!pri) { cenV = b.center; cenV.y = sitio.y; }
+                if (cabezaV == null) foreach (var t in vacaGO.GetComponentsInChildren<Transform>()) if (t.name.ToLowerInvariant().Contains("head")) { cabezaV = t; break; }
+                if (cabezaV != null)
+                {
+                    var h = cabezaV.position - cenV; h.y = 0;
+                    if (h.sqrMagnitude > 0.04f) { escA = Mathf.Clamp((h.magnitude - 0.25f) / 0.85f, 0.7f, 2f); fV = h.normalized; }
+                }
+            }
+            dV = Vector3.Cross(Vector3.up, fV);
         }
 
         // ---------- planos de cámara: cada escena tiene el suyo ----------
@@ -258,6 +281,10 @@ namespace Argentina1860
         void Plano(float dt)
         {
             if (cam == null) return;
+            // cámara normal durante toda la faena: sin planos de cine ni inclinación propia
+            cam.PoseForzada = null; cam.PitchForzado = null; cam.VistaForzada = null; cam.FocoForzado = null;
+            corte = 0f;   // sin cortes de plano: si no, el fundido a negro queda puesto
+            return;
             corte = Mathf.MoveTowards(corte, 0f, dt * 3.5f);
             var f = new Vector3(Mathf.Sin(yawVaca), 0, Mathf.Cos(yawVaca)); var d = new Vector3(Mathf.Cos(yawVaca), 0, -Mathf.Sin(yawVaca));
             var cuello = PuntoCorte(0.85f); var cuerpo = sitio + Vector3.up * 0.4f;
@@ -286,6 +313,13 @@ namespace Argentina1860
                 default:
                     p = sitio + d * 5f - f * 4f + Vector3.up * 3.2f; m = sitio + Vector3.up * 0.4f; fov = 40f; break;
             }
+            // desde que cae el animal: vista casi desde arriba, simple y sin detalle que se vea mal
+            if (cayo && paso >= Paso.Degollar && paso <= Paso.Cuartos)
+            {
+                CuerpoReal();
+                m = cenV + fV * 0.2f + Vector3.up * 0.2f;
+                p = m + Vector3.up * 7.5f + new Vector3(0f, 0f, -1.2f); fov = 38f;
+            }
             // que la cámara no se meta bajo el suelo
             float hs = Terreno.Altura(new Vector3(p.x, 0, p.z)) + 0.3f; if (p.y < hs) p.y = hs;
             if (cayo != cayoVisto) { cayoVisto = cayo; snap = true; corte = 1f; }   // corte seco al derribo
@@ -293,6 +327,13 @@ namespace Argentina1860
             posAct = Vector3.Lerp(posAct, p, dt * 2.5f); miraAct = Vector3.Lerp(miraAct, m, dt * 4f); fovAct = Mathf.Lerp(fovAct, fov, dt * 3f);
             var tiembla = new Vector3(Mathf.Sin(parpadeo * 41f), Mathf.Cos(parpadeo * 37f), Mathf.Cos(parpadeo * 33f)) * 0.07f * sacudon
                         + new Vector3(Mathf.Sin(parpadeo * 9f), Mathf.Cos(parpadeo * 7f) * 0.5f, Mathf.Cos(parpadeo * 5f)) * 0.06f * asco;
+            if (cayo && paso >= Paso.Degollar && paso <= Paso.Cuartos)
+            {
+                // la cámara normal (isométrica), más cerca y casi desde arriba, enfocando a la res
+                cam.PoseForzada = null; cam.PitchForzado = 1.35f; cam.VistaForzada = 4.2f; cam.FocoForzado = cenV + fV * 0.2f;
+                return;
+            }
+            cam.PitchForzado = null;
             cam.PoseForzada = (posAct + tiembla, miraAct + tiembla * 0.5f, fovAct);
             cam.VistaForzada = 5.5f; cam.FocoForzado = sitio;   // para que la vuelta a la vista normal sea suave y no se pueda girar con Q/R
         }
@@ -311,6 +352,7 @@ namespace Argentina1860
             var an = jug != null && jug.Personaje != null ? jug.Personaje.Anim : null;
             if (an == null) return;
             bool activo = Time.time - ultimoE < 0.3f;
+            if (cayo && paso >= Paso.Degollar && paso <= Paso.Cuartos && an.HayClip("AgachadoReposo")) { an.Reproducir("AgachadoReposo", 1f); seqActual = null; return; }   // en cuclillas junto a la res
             string[] s = A_REPOSO;
             switch (paso)
             {
@@ -331,12 +373,15 @@ namespace Argentina1860
         void LateUpdate()
         {
             ActualizarSogas();
-            if (cuchillo == null) return;
-            bool ver = paso >= Paso.Degollar && paso <= Paso.Cuartos;
-            if (cuchillo.activeSelf != ver) cuchillo.SetActive(ver);
+            ActualizarMancha();
+            if (cuchillo != null && cuchillo.activeSelf) cuchillo.SetActive(false);   // el cuchillo flotante ya no se usa: se corta con el de la mano
+            if (jug == null) return;
+            bool ver = cayo && paso >= Paso.Degollar && paso <= Paso.Cuartos;
+            ikPeso = Mathf.MoveTowards(ikPeso, ver ? 1f : 0f, Time.deltaTime * 2.5f);
+            Niebla.VisionForzada = 0f;
             if (!ver) return;
-            bool trabaja = Time.time - ultimoE < 0.3f || paso == Paso.Cuerear || (paso == Paso.Degollar && prog > 0f && prog < 1f && Time.time - ultimoE < 0.3f);
-            float a = 0.9f, lado = 0f; trabaja = trabaja && true;
+            bool trabaja = Time.time - ultimoE < 0.3f || paso == Paso.Cuerear;
+            float a = 0.9f, lado = 0f;
             switch (paso)
             {
                 case Paso.Degollar: a = 0.85f; lado = 0f; break;
@@ -347,13 +392,81 @@ namespace Argentina1860
                 case Paso.Cuartos: a = Mathf.Sin(prog * 14f) * 0.9f; break;
             }
             var objetivo = PuntoCorte(a, lado);
-            var fC = new Vector3(Mathf.Sin(yawVaca), 0, Mathf.Cos(yawVaca)); var dC = new Vector3(Mathf.Cos(yawVaca), 0, -Mathf.Sin(yawVaca));
-            var mango = objetivo + Vector3.up * 0.16f;
-            var hacia = Vector3.down + fC * 0.35f + dC * 0f;
-            if (hacia.sqrMagnitude < 0.0001f) hacia = Vector3.down;
-            var rot = Quaternion.FromToRotation(cuEje, hacia.normalized);
-            cuchillo.transform.rotation = rot;
-            cuchillo.transform.position = mango - rot * Vector3.Scale(cuMango, cuchillo.transform.localScale);
+            if (!trabaja) objetivo += Vector3.up * 0.18f;   // entre tajo y tajo la hoja se levanta un poco
+            CuerpoReal(); var fC = fV; var dC = dV;
+
+            // en cuclillas junto al animal: se desliza a lo largo del costado para llegar al corte, siempre mirando a la res
+            var meta = cenV + dC * 0.8f + fC * 0.3f;   // un solo lugar, agachado al costado: no se desliza
+            meta.y = Terreno.Altura(new Vector3(meta.x, 0, meta.z));
+            var pj = jug.transform.position;
+            var np = Vector3.Lerp(pj, meta, Mathf.Min(1f, Time.deltaTime * 3f));
+            np.y = meta.y;
+            Teletransportar(jug.transform, np);
+            var mira = -dC; jug.transform.rotation = Quaternion.Slerp(jug.transform.rotation, Quaternion.LookRotation(mira), Mathf.Min(1f, Time.deltaTime * 6f));
+
+            // el tajo: clavar y después un leve serrucheo, sobre la pose agachada (el brazo del cuchillo se mueve un poco, nada más)
+            tajoPeso = Mathf.MoveTowards(tajoPeso, trabaja ? 1f : 0f, Time.deltaTime * 4f);
+            if (trabaja) tajoFase += Time.deltaTime;
+            if (superior == null) { superior = Hallar(jug.transform, "UpperArm_L"); antebrazo = Hallar(jug.transform, "LowerArm_L"); }
+            if (superior != null && antebrazo != null && tajoPeso > 0.01f)
+            {
+                float c = Mathf.Repeat(tajoFase, 1.7f);
+                float clava = c < 0.3f ? Mathf.SmoothStep(0f, 1f, c / 0.3f) : c < 1.4f ? 1f : Mathf.SmoothStep(1f, 0f, (c - 1.4f) / 0.3f);
+                float serrucho = (c > 0.3f && c < 1.4f) ? Mathf.Sin((c - 0.3f) * 6.28f * 3.5f) * Mathf.Min(1f, (c - 0.3f) * 6f) : 0f;
+                float baja = 16f * clava * tajoPeso, sierra = 7f * serrucho * tajoPeso;
+                superior.rotation = Quaternion.AngleAxis(baja, fC) * Quaternion.AngleAxis(sierra, Vector3.up) * superior.rotation;
+                antebrazo.rotation = Quaternion.AngleAxis(baja * 0.6f, fC) * antebrazo.rotation;
+            }
+
+        }
+
+        // ---------- ropa y manos manchadas: queda después de la faena y se va borrando muy de a poco ----------
+        public static float Mancha;                    // 0 limpio .. 0.85 empapado
+        float manchaAplicada = -1f;
+        static readonly Color COLOR_SANGRE = new Color(0.30f, 0.035f, 0.03f);
+        MaterialPropertyBlock mpb;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ReiniciarMancha() { Mancha = 0f; }
+
+        void ActualizarMancha()
+        {
+            if (paso != Paso.Nada && cayo && Time.time - ultimoE < 0.3f) Mancha = Mathf.Min(0.85f, Mancha + Time.deltaTime * 0.012f);
+            else if (paso == Paso.Nada) Mancha = Mathf.Max(0f, Mancha - Time.deltaTime / 900f);
+            if (jug == null || Mathf.Abs(Mancha - manchaAplicada) < 0.004f) return;
+            manchaAplicada = Mancha;
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            foreach (var r in jug.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var m = ms[i]; if (m == null || m.name.Contains("_ojo") || m.name.Contains("_oro") || !m.HasProperty("_BaseColor")) continue;
+                    r.GetPropertyBlock(mpb, i);
+                    mpb.SetColor("_BaseColor", Color.Lerp(m.GetColor("_BaseColor"), COLOR_SANGRE, Mancha * 0.6f));
+                    if (m.HasProperty("_Suciedad")) mpb.SetFloat("_Suciedad", Mathf.Lerp(m.GetFloat("_Suciedad"), 1f, Mancha));
+                    r.SetPropertyBlock(mpb, i);
+                }
+            }
+        }
+
+        Transform superior, antebrazo, manoArma; float ikPeso, tajoPeso, tajoFase;
+        Luchador luchador; ArmaCuerpo armaPrevia;
+
+        /// Brazo de dos huesos (hombro, codo, muñeca): lleva la muñeca a `objetivo` con el codo hacia `polo`.
+        static void DosHuesos(Transform a, Transform b, Transform c, Vector3 objetivo, Vector3 polo)
+        {
+            float l1 = (b.position - a.position).magnitude, l2 = (c.position - b.position).magnitude;
+            if (l1 < 0.001f || l2 < 0.001f) return;
+            var ap = a.position; var haciaT = objetivo - ap;
+            float d = Mathf.Clamp(haciaT.magnitude, Mathf.Abs(l1 - l2) + 0.001f, l1 + l2 - 0.001f);
+            var dir = haciaT.sqrMagnitude > 1e-6f ? haciaT.normalized : Vector3.forward;
+            float cosA = Mathf.Clamp((l1 * l1 + d * d - l2 * l2) / (2f * l1 * d), -1f, 1f);
+            float ang = Mathf.Acos(cosA);
+            var lado = Vector3.ProjectOnPlane(polo - ap, dir);
+            lado = lado.sqrMagnitude > 1e-6f ? lado.normalized : Vector3.up;
+            var nuevoB = ap + (dir * Mathf.Cos(ang) + lado * Mathf.Sin(ang)) * l1;
+            a.rotation = Quaternion.FromToRotation(b.position - ap, nuevoB - ap) * a.rotation;
+            var nuevoC = ap + dir * d;
+            b.rotation = Quaternion.FromToRotation(c.position - b.position, nuevoC - b.position) * b.rotation;
         }
 
         // ---------- estado ----------
@@ -394,28 +507,45 @@ namespace Argentina1860
         public int VecesHecha => Mathf.FloorToInt(Partida.Xp(HABILIDAD) / 3f);
 
         // ---------- empezar ----------
+        bool libre, regaloCuchillo; string espLibre = "vaca";
+
+        /// Faenar el animal que mataste: el mismo proceso que la tarea (serruchar), pero sin Santos, sin asco y sin pago. El cuerpo queda donde cayó.
+        public bool IniciarLibre(JuegoPago j, Vector3 lugar, string especie)
+        {
+            if (Ocupado || j == null || j.jugador == null) return false;
+            libre = true; espLibre = especie; sitioLibre = lugar;
+            if (!Iniciar(j, null)) { libre = false; return false; }
+            return true;
+        }
+        Vector3 sitioLibre;
+
         public bool Iniciar(JuegoPago j, NPC s)
         {
-            if (Ocupado || j == null || j.jugador == null || s == null) return false;
+            if (s != null) libre = false;
+            if (Ocupado || j == null || j.jugador == null || (s == null && !libre)) return false;
             juego = j; jug = j.jugador; cam = j.camara; santos = s;
 
             // dónde: a unos pasos de Santos, en un lugar libre
-            var sp = s.transform.position;
-            Vector3 mejor = sp + s.transform.right * 5f; bool hallado = false;
+            var sp = libre ? sitioLibre : s.transform.position;
+            Vector3 mejor = sp + (libre ? Vector3.right : s.transform.right) * 5f; bool hallado = libre;
             for (int k = 0; k < 16 && !hallado; k++)
             {
                 float ang = k * Mathf.PI / 8f + 0.6f, r = 6f + (k % 2) * 1.5f;
                 float x = sp.x + Mathf.Cos(ang) * r, z = sp.z + Mathf.Sin(ang) * r;
                 if (Fauna.Libre(x, -z, 2.4f)) { mejor = new Vector3(x, 0, z); hallado = true; }
             }
-            sitio = mejor; sitio.y = Terreno.Altura(new Vector3(sitio.x, 0, sitio.z));
+            sitio = libre ? sitioLibre : mejor; sitio.y = Terreno.Altura(new Vector3(sitio.x, 0, sitio.z));
 
             raiz = new GameObject("Faena");
-            yawVaca = Random.value * 6.28f; cae = 0;
+            yawVaca = Random.value * 6.28f; cae = libre ? 1f : 0f;
             ArmarVacaReal();
+            if (libre && vacaGO != null) vacaGO.transform.localScale *= EscalaEspecie(espLibre);
             if (vacaGO == null) vaca = ModelosFauna.Crear("vaca", raiz.transform);
             ArmarCuchillo();
             manoD = Hallar(jug.transform, "Hand_R");
+            luchador = jug.GetComponent<Luchador>(); cabezaV = null; cuerpoFrame = -1; jug.AnimaOtro = true;
+            if (luchador != null) { armaPrevia = luchador.arma; luchador.arma = ArmaCuerpo.Cuchillo; }   // el cuchillo de verdad, en el puño
+            ikPeso = 0f;
             PonerVaca();
 
             // el que faena y el que enseña: el Gallego frente a la vaca, Santos al lado
@@ -425,14 +555,16 @@ namespace Argentina1860
             posJ.y = Terreno.Altura(new Vector3(posJ.x, 0, posJ.z));
             Teletransportar(jug.transform, posJ);
             jug.MirarA(sitio + fVaca * 0.4f);
+            if (s != null) {
             santosOrigen = s.transform.position; santosRot = s.transform.rotation;
             s.ControladoAfuera = true;
             var posS = sitio - dVaca * 1.5f - fVaca * 0.3f; posS.y = Terreno.Altura(new Vector3(posS.x, 0, posS.z));
             s.transform.position = posS;
             MirarEn(s.transform, sitio);
+            }
 
             jug.Bloqueado = true;
-            if (cam != null) { cam.VistaForzada = 5.5f; cam.FocoForzado = sitio + Vector3.up * 0.4f; }
+            if (cam != null) { cam.VistaForzada = null; cam.FocoForzado = null; }
 
             moscas = Particulas.Crear("moscas", raiz.transform, sitio + Vector3.up * 0.8f, 70, 3.5f, new Vector2(0.012f, 0.025f), new Color(0.05f, 0.05f, 0.05f, 1f));
             var m = moscas.main; m.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -446,8 +578,17 @@ namespace Argentina1860
             pielMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.45f, 0.27f, 0.14f) }; pielMat.SetColor("_BaseColor", new Color(0.45f, 0.27f, 0.14f));
             pielMat.SetFloat("_Smoothness", 0.1f);
 
-            ascoMax = Mathf.Clamp(1f - Partida.Xp(HABILIDAD) / 18f, 0.15f, 1f);
+            ascoMax = libre ? 0f : Mathf.Clamp(1f - Partida.Xp(HABILIDAD) / 18f, 0.15f, 1f);
             asco = 0; prog = 0; soltoT = 0; achuraN = 0; cortesHechos = 0; cueroAparecio = sangreSalio = carneAplicada = false; cayo = cortado = esqueleto = cayoVisto = false; snap = true; cuartosN = 0; sacudon = 0; gotas.Clear(); calidad = 0; avisos = 0;
+            if (libre)
+            {
+                // el animal ya está muerto: se empieza directo por el segundo proceso (serruchar)
+                cae = 1f; cayo = true; calidad = Mathf.Clamp01(0.6f + 0.1f * Partida.Nivel(HABILIDAD) + Random.Range(0f, 0.25f));
+                Cambiar(Paso.Despellejar);
+                CrearCharco(); charcoMeta = 0.9f;
+                Narra("Te agachás junto al cuerpo y sacás el cuchillo.");
+                return true;
+            }
             cae = 0.001f; Cambiar(Paso.Degollar);   // sin lazo: Santos ya lo derribó y lo tiene sujeto
             Santos(VecesHecha == 0
                 ? "Santos ya lo tiene sujeto. El novillo huele la sangre antes de que empiece: \"Ahora te toca a vos, y no sueltes.\""
@@ -487,22 +628,25 @@ namespace Argentina1860
                 case Paso.Degollar: return "Degollalo: mantené E apretada. No sueltes.";
                 case Paso.Esperar: return "Esperá a que se desangre.";
                 case Paso.Cuerear: return "Seguí la línea con ↑ ↓ (W / S). El cuchillo avanza solo.";
-                case Paso.Despellejar: return "Tirá del cuero: apretá E una y otra vez.";
-                case Paso.Achuras: return "Sacá las achuras: mantené E apretada.";
-                case Paso.Sebo: return "Sacá el sebo: mantené E apretada.";
-                case Paso.Cuartos: return "Cortá los cuartos y colgalos: apretá E una y otra vez.";
+                case Paso.Despellejar: return "Serruchá: apretá E una y otra vez.";
+                case Paso.Achuras: return prog < 0.5f ? "Sacá las achuras: mantené E apretada." : "Ahora cortá: apretá E una y otra vez.";
+                case Paso.Sebo: return prog < 0.5f ? "Sacá el sebo: mantené E apretada." : "Ahora raspá: apretá E una y otra vez.";
+                case Paso.Cuartos: return prog < 0.5f ? "Cortá los cuartos: mantené E apretada." : "Ahora serruchá: apretá E una y otra vez.";
                 case Paso.Cierre: return "Terminaste. Elegí qué hacés con las achuras.";
                 default: return "";
             }
         }
 
-        void Santos(string t) { habla = "Santos: " + t; hablaT = 6f; }
+        void Santos(string t) { if (libre) return; habla = "Santos: " + t; hablaT = 6f; }
+        static float EscalaEspecie(string e) => e == "oveja" ? 0.55f : e == "venado" ? 0.75f : e == "carpincho" ? 0.5f : e == "puma" ? 0.7f : 1f;
         void Narra(string t) { habla = t; hablaT = 6f; }
 
         // ---------- cuadro a cuadro ----------
         void Update()
         {
             if (paso == Paso.Nada) return;
+            AnimarGallego();
+            if (sangre != null && cayo) sangre.transform.position = PuntoCorte(0.85f) + Vector3.up * 0.1f;   // la sangre sale del cuello, no de cualquier lado
             float dt = Time.deltaTime;
             var kb = Keyboard.current;
             var gp = Gamepad.current;
@@ -514,6 +658,7 @@ namespace Argentina1860
 
             // el estómago: pausa forzada (no se puede hacer nada) y el pulso del asco
             if (pausa > 0) { pausa -= dt; e = false; ePress = false; }
+            gE = e; gP = ePress;
             if (e || ePress) ultimoE = Time.time;
             eHold = e; sacudon = Mathf.MoveTowards(sacudon, 0f, dt * 1.6f);
             asco = Mathf.MoveTowards(asco, pausa > 0 ? 1f : 0f, dt * (pausa > 0 ? 4f : 0.5f));
@@ -558,12 +703,24 @@ namespace Argentina1860
         }
 
         // 2 · el degüello
+        // Todas las tareas de la faena son dos gestos seguidos: primero mantener E apretada (la mitad de la barra) y después apretarla
+        // varias veces seguidas, como serruchando (la otra mitad).
+        bool gE, gP;
+        void DosGestos(float dt, float segundos, int toques)
+        {
+            if (prog < 0.5f) { if (gE) prog += dt / segundos * 0.5f; else prog = Mathf.Max(0f, prog - dt * 0.4f); }
+            else if (gP) prog += 0.5f / toques;
+            else prog = Mathf.Max(0.5f, prog - dt * 0.05f);
+            prog = Mathf.Min(prog, 1f);
+        }
+
         void PasoDegollar(float dt, bool e)
         {
             cae = Mathf.MoveTowards(cae, 1f, dt * 1.5f);
             if (cae < 1f) return;                    // todavía está cayendo
             if (!cayo) { cayo = true; sacudon = 0.9f; Narra("Cae de costado. Los ojos todavía te siguen."); }
-            if (e) prog += dt / 5.5f; else { soltoT += dt; prog = Mathf.Max(0, prog - dt * 0.6f); }
+            if (!gE) soltoT += dt;
+            if (gE) prog += dt / 2.2f; else prog = Mathf.Max(0f, prog - dt * 0.5f);
             if (prog > 0.2f && avisos == 0) { Santos("Más hondo."); avisos = 1; }
             if (prog > 0.55f && avisos == 1) { Santos("No lo sueltes. Ya casi."); avisos = 2; }
             if (prog > 0.85f && avisos == 2) { Santos("Ya está. Ya está, che."); avisos = 3; }
@@ -584,7 +741,7 @@ namespace Argentina1860
                 for (int q = 0; q < 70; q++) sangre.Emit(new ParticleSystem.EmitParams { position = boca, velocity = new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(0.8f, 2.8f), Random.Range(-1.8f, 1.8f)), startSize = Random.Range(0.06f, 0.16f), startLifetime = Random.Range(0.5f, 1f) }, 1);
                 SalpicarSangre();
                 charcoMeta = 0.95f;
-                pausa = 2.4f * ascoMax;
+                pausa = 1.2f * ascoMax;
                 if (ascoMax > 0.5f) Santos("Respirá por la boca. Mirá para otro lado un rato, pero no te vayas.");
                 Cambiar(Paso.Esperar);
             }
@@ -593,9 +750,9 @@ namespace Argentina1860
         // 3 · esperar (tiempo muerto a propósito)
         void PasoEsperar(float dt)
         {
-            if (tPaso > 3f && avisos == 0) { Narra(VecesHecha == 0 ? "Se mueve un rato más. Es el cuerpo, no el animal." : "Un rato más."); avisos = 1; if (PERROS) PonerPerros(); }
-            if (tPaso > 7f && avisos == 1) { Santos("Pegate al cuchillo. Hay que cuerearlo mientras está caliente."); avisos = 2; }
-            if (tPaso >= 10f) { calidad = 0; Cambiar(Paso.Cuerear); Santos("Los cortes parejos, de punta a punta. Si lo rompés, el cuero no vale nada."); }
+            if (tPaso > 0.8f && avisos == 0) { Narra(VecesHecha == 0 ? "Se mueve un rato más. Es el cuerpo, no el animal." : "Un rato más."); avisos = 1; if (PERROS) PonerPerros(); }
+            if (tPaso > 1.6f && avisos == 1) { Santos("Ahora el cuero, mientras está caliente."); avisos = 2; }
+            if (tPaso >= 2.8f) { calidad = Mathf.Clamp01(0.6f + 0.1f * Partida.Nivel(HABILIDAD) + Random.Range(0f, 0.25f)); Cambiar(Paso.Despellejar); }
         }
 
         // 4 · cuerear: se sigue la línea con arriba/abajo, el panel se dibuja en OnGUI
@@ -641,58 +798,95 @@ namespace Argentina1860
         // 5 · sacar el cuero
         void PasoDespellejar(float dt, bool ePress)
         {
-            if (ePress) prog += 0.045f;
-            prog = Mathf.Max(0, prog - dt * 0.12f);
-            if (!carneAplicada && prog > 0.45f) { AplicarCarne(); Santos("Así, con el cuchillo despegando. Sacalo entero."); }
-            if (!cueroAparecio && prog > 0.5f) PonerCuero();
-            if (cueroAparecio && cuero != null) cuero.localScale = new Vector3(1.9f, 1f, 1.3f) * Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(0.5f, 1f, prog));
-            if (prog >= 1f) { Cambiar(Paso.Achuras); Santos("Ahora las achuras. Las vamos sacando de a una."); }
+            // segundo y último proceso: serruchar. Mientras avanza se saca el cuero (va al morral), las achuras y se cortan los cuartos
+            if (gP) prog = Mathf.Min(1f, prog + 1f / 14f); else prog = Mathf.Max(0f, prog - dt * 0.04f);
+            if (!carneAplicada && prog > 0.12f) { AplicarCarne(); Santos("Así, con el cuchillo despegando. Sacalo entero."); }
+            while (achuraN < ACHURAS.Length && prog >= 0.25f + achuraN * 0.08f)
+            {
+                SoltarAchura(achuraN); achuraN++;
+                if (achuraN == 5 || achuraN == 4) { pausa = (achuraN == 5 ? 1.4f : 0.8f) * ascoMax; if (pausa > 1f) Santos(achuraN == 5 ? "Eso es lo que más cuesta. Aguantá." : "Ya sabía yo."); }
+            }
+            while (cuartosN < 4 && prog >= 0.65f + cuartosN * 0.09f) { SoltarCuarto(cuartosN); cuartosN++; }
+            if (prog >= 1f) Cambiar(Paso.Cierre);
         }
 
         // 6 · las achuras
         void PasoAchuras(float dt, bool e)
         {
-            if (achuraN >= ACHURAS.Length) { Cambiar(Paso.Sebo); Santos("Falta el sebo de la riñonada. Con cuidado, que resbala."); return; }
-            if (e) prog += dt / 1.4f; else prog = Mathf.Max(0, prog - dt * 0.7f);
-            if (prog >= 1f)
+            DosGestos(dt, 2f, 6);
+            while (achuraN < ACHURAS.Length && prog >= (achuraN + 1) / (ACHURAS.Length + 0.5f))
             {
-                SoltarAchura(achuraN); achuraN++; prog = 0;
+                SoltarAchura(achuraN); achuraN++;
                 if (achuraN == 5 || achuraN == 4) // la panza y las tripas son lo peor
                 {
-                    pausa = (achuraN == 5 ? 3.2f : 1.8f) * ascoMax;
+                    pausa = (achuraN == 5 ? 1.4f : 0.8f) * ascoMax;
                     if (pausa > 1f) Santos(achuraN == 5 ? "Eso es lo que más cuesta. Aguantá." : "Ya sabía yo.");
                 }
             }
+            if (prog >= 1f) { while (achuraN < ACHURAS.Length) { SoltarAchura(achuraN); achuraN++; } Cambiar(Paso.Sebo); Santos("Falta el sebo de la riñonada. Con cuidado, que resbala."); }
         }
 
         // 7 · el sebo
         void PasoSebo(float dt, bool e)
         {
-            if (e) prog += dt / 3f; else prog = Mathf.Max(0, prog - dt * 0.5f);
+            DosGestos(dt, 1.5f, 4);
             if (prog >= 1f) { Cambiar(Paso.Cuartos); Santos("Ahora los cuartos. Se cuelgan para que escurran."); }
         }
 
         // 8 · descuartizar y colgar
         void PasoCuartos(float dt, bool ePress)
         {
-            if (ePress) prog += 0.09f;
-            prog = Mathf.Max(0, prog - dt * 0.1f);
+            DosGestos(dt, 2f, 6);
             while (cuartosN < 4 && prog >= 0.2f * (cuartosN + 1)) { SoltarCuarto(cuartosN); cuartosN++; }
             if (prog >= 1f) { Cambiar(Paso.Cierre); }
+        }
+
+        /// Lo que da el animal faenado por tu cuenta: bastante carne (lo que entre en el morral), el cuero con su calidad y sebo si es grande.
+        void CierreLibre()
+        {
+            int carneN = espLibre == "vaca" ? 6 : espLibre == "venado" ? 4 : 3;
+            carneN = Mathf.RoundToInt(carneN * Mathf.Lerp(0.8f, 1.15f, calidad));
+            int carne = DarLo("carne_cruda", carneN);
+            bool cuero = espLibre != "ave" && Partida.Dar("cuero", 1, forzar: false);
+            int sebo = espLibre == "vaca" ? DarLo("sebo", 1) : 0;
+            bool sube = Partida.Ganar(HABILIDAD, 2f + 2f * calidad, avisar: false);
+            var partes = new System.Collections.Generic.List<string>();
+            if (carne > 0) partes.Add($"{carne} de carne");
+            if (cuero) partes.Add(calidad > 0.8f ? "el cuero entero" : calidad > 0.5f ? "el cuero con algún tajo" : "un cuero bastante roto");
+            if (sebo > 0) partes.Add($"{sebo} de sebo");
+            string txt = partes.Count > 0 ? "Te llevás " + string.Join(", ", partes) + "." : "No te entra nada en el morral.";
+            if (carne < carneN) txt += $" Dejás {carneN - carne} de carne: no entra.";
+            if (sube) txt += $" Faena sube a nivel {Partida.Nivel(HABILIDAD)}.";
+            juego.Decir(txt);
+        }
+
+        /// Da hasta n del objeto, lo que entre en el morral; devuelve cuánto dio.
+        static int DarLo(string id, int n)
+        {
+            var ficha = Catalogo.Buscar(id);
+            for (int k = n; k >= 1; k--) if (Partida.Entra(ficha, k)) { Partida.Dar(ficha, k); return k; }
+            return 0;
         }
 
         // 9 · el cierre: pago, botín y qué hacer con las achuras
         void PasoCierre(Keyboard kb)
         {
+            if (resultado == "" && libre) { CierreLibre(); Terminar(true); return; }
             if (resultado == "")
             {
                 int pago = Mathf.RoundToInt(Mathf.Lerp(6f, 16f, calidad));
                 juego.monedas += pago;
                 bool sube = Partida.Ganar(HABILIDAD, 3f + 3f * calidad, avisar: false);
                 bool primera = VecesHecha <= 1;
+                Partida.Dar("cuero", 1, forzar: false);
                 Partida.Dar("sebo", 1, forzar: false);
                 Partida.Dar("matambre", 1, forzar: false);
-                resultado = $"Santos te paga ${pago} por el cuero ({Mathf.RoundToInt(calidad * 100)}% entero). Te queda el sebo y un matambre.";
+                int carneM = DarLo("carne_cruda", Mathf.RoundToInt(Mathf.Lerp(4f, 7f, calidad)));
+                if (Partida.Cantidad("cuchillo") == 0) { Partida.Dar("cuchillo", 1, forzar: true); regaloCuchillo = true; }
+                juego.TareaCumplida();
+                string tipoCuero = calidad > 0.8f ? "entero y parejo" : calidad > 0.5f ? "con algún tajo" : "bastante roto";
+                resultado = $"Santos te paga ${pago} por la faena. El cuero ({tipoCuero}, {Mathf.RoundToInt(calidad * 100)}%), el sebo, un matambre y {carneM} de carne van al morral.";
+                if (regaloCuchillo) { resultado += " Santos te regala el cuchillo: \"Ya lo usaste como se debe, quedátelo.\""; regaloCuchillo = false; }
                 if (sube) resultado += $" Faena sube a nivel {Partida.Nivel(HABILIDAD)}.";
                 Santos(primera ? "Mirá que sos mejor de lo que parecía. Ya te vas a acostumbrar… para bien o para mal." : "Ya te estás acostumbrando. Eso es bueno y es malo.");
                 juego.Decir(resultado);
@@ -802,6 +996,7 @@ namespace Argentina1860
         // gotas y manchas alrededor, para que se vea que fue violento
         void SalpicarSangre()
         {
+            Mancha = Mathf.Min(0.85f, Mancha + 0.25f);   // el primer chorro le salpica la ropa y las manos
             if (cuMat != null) { cuMat.color = new Color(0.45f, 0.08f, 0.07f); cuMat.SetColor("_BaseColor", new Color(0.45f, 0.08f, 0.07f)); }
             for (int k = 0; k < 9; k++)
             {
@@ -927,10 +1122,13 @@ namespace Argentina1860
         {
             paso = Paso.Nada;
             if (cuchillo != null) { Destroy(cuchillo); cuchillo = null; }
+            if (luchador != null) { luchador.arma = armaPrevia; luchador = null; }
+            Niebla.VisionForzada = 0f;
+            ikPeso = 0f;
             if (jug != null) { jug.Bloqueado = false; jug.AnimaOtro = false; }
-            if (cam != null) { cam.PoseForzada = null; cam.VistaForzada = null; cam.FocoForzado = null; }
+            if (cam != null) { cam.PoseForzada = null; cam.VistaForzada = null; cam.FocoForzado = null; cam.PitchForzado = null; }
             if (santos != null) { santos.ControladoAfuera = false; santos.transform.SetPositionAndRotation(santosOrigen, santosRot); }
-            if (juego != null) { juego.misionTitulo = "Tarea cumplida"; juego.misionTexto = cancelado ? "Hablá con Santos si querés intentarlo de nuevo." : "Hablá con Santos si querés carnear otro."; }
+            if (juego != null && !libre) { juego.misionTitulo = "Tarea cumplida"; juego.misionTexto = cancelado ? "Hablá con Santos si querés intentarlo de nuevo." : "Hablá con Santos si querés carnear otro."; }
             // las moscas siguen al Gallego un buen rato
             if (!cancelado && jug != null)
             {

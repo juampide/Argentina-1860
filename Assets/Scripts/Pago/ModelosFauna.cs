@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Argentina1860
 {
     /// Un animal ya instanciado: su raíz y las articulaciones que se animan.
-    public class Bicho
+    public partial class Bicho
     {
         public Transform raiz;
         public readonly List<Transform> patas = new List<Transform>();
@@ -18,7 +18,7 @@ namespace Argentina1860
 
         /// Mueve las patas en diagonal (paso o trote). Con dos patas, alterna.
         public void Bailar(float w)
-        {
+        { if (modelo != null) { ActualizarModelo(false); return; }
             if (patas.Count == 4)
             {
                 patas[0].localRotation = Conv.Rot(w, 0, 0); patas[1].localRotation = Conv.Rot(w, 0, 0);
@@ -32,7 +32,7 @@ namespace Argentina1860
 
         /// Caballo: paso o galope, las diagonales se mueven juntas.
         public void Andar(float fase, float amp)
-        {
+        { if (modelo != null) { ActualizarModelo(false); return; }
             if (patas.Count < 4) return;
             float w = Mathf.Sin(fase) * amp;
             patas[0].localRotation = Conv.Rot(basePatas[0] + w, 0, 0); patas[3].localRotation = Conv.Rot(basePatas[3] + w, 0, 0);
@@ -41,7 +41,7 @@ namespace Argentina1860
 
         /// Caballo en reposo: cabeceo, cola, pasta con la cabeza gacha y a veces rasca el suelo.
         public void AnimarCaballo(float t, float pasto = 0, bool anda = false)
-        {
+        { if (modelo != null) { ActualizarModelo(pasto > 0.5f); return; }
             if (cuello == null) return;
             float alto = 1 - pasto;
             cuello.localRotation = Conv.Rot(-0.85f + Mathf.Sin(t * 0.5f) * 0.05f * alto + pasto * 1.5f + Mathf.Sin(t * 2.1f) * 0.03f * pasto, Mathf.Sin(t * 0.23f) * 0.12f * (1 - pasto * 0.7f), 0);
@@ -56,7 +56,7 @@ namespace Argentina1860
     }
 
     /// Modelos low poly de la fauna del pago, iguales a los del prototipo.
-    public static class ModelosFauna
+    public static partial class ModelosFauna
     {
         static Vector3 v(float x, float y, float z) => new Vector3(x, y, z);
         static Vector3 S(float s) => new Vector3(s, s, s);
@@ -266,6 +266,7 @@ namespace Argentina1860
         // ---------- especies ----------
         public static Bicho Crear(string esp, Transform padre)
         {
+            { var real = Real(esp, padre); if (real != null) return real; }
             Plano p;
             switch (esp)
             {
@@ -375,6 +376,7 @@ namespace Argentina1860
 
         public static Bicho Caballo(Transform padre, string color, bool calcetines)
         {
+            var real = RealCaballo(padre, color); if (real != null) { real.AnimarCaballo(0); return real; }
             var b = Instanciar(PlanoCaballo(color, calcetines), padre, "caballo");
             b.AnimarCaballo(0);
             return b;

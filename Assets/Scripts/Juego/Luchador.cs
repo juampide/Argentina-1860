@@ -35,7 +35,11 @@ namespace Argentina1860
         public string[] Ataques => arma == ArmaCuerpo.Punos ? new[] { "PunoJab", "PunoCruzado", "PunoGancho" }
             : arma == ArmaCuerpo.Cuchillo ? new[] { "CuchilloAtaque" }
             : new[] { "EsgrimaTajo1", "EsgrimaAtaque4", "EsgrimaTajo3" };
-        public float Dano => arma == ArmaCuerpo.Punos ? 8f : arma == ArmaCuerpo.Cuchillo ? 14f : 22f;
+        /// Daño de un golpe: cada arma pega dentro de su rango (puños flojos, cuchillo medio, sable fuerte).
+        public float Dano => arma == ArmaCuerpo.Punos ? Random.Range(4f, 7f) : arma == ArmaCuerpo.Cuchillo ? Random.Range(9f, 13f) : Random.Range(17f, 24f);
+
+        /// ¿El jugador tiene esta arma en el morral? (los puños siempre)
+        public static bool Disponible(ArmaCuerpo a) => a == ArmaCuerpo.Punos || Partida.Cantidad(a == ArmaCuerpo.Cuchillo ? "cuchillo" : "espada") > 0;
         public float Alcance => arma == ArmaCuerpo.Punos ? 1.3f : arma == ArmaCuerpo.Cuchillo ? 1.2f : 1.9f;
         float Costo => arma == ArmaCuerpo.Punos ? 9f : arma == ArmaCuerpo.Cuchillo ? 13f : 19f;
         float VelAtaque => arma == ArmaCuerpo.Punos ? 2.3f : arma == ArmaCuerpo.Cuchillo ? 2.0f : 1.8f;
@@ -95,6 +99,8 @@ namespace Argentina1860
             if (Time.time - tListo < 0.5f) return;      // espera a que el personaje termine de armarse (escala, huesos)
             if (arq == null) arq = GetComponent<Arqueria>();
             bool ocultar = arq != null && arq.ArcoEnMano;
+            Anim.EmpunaArma = armaGo != null && arma != ArmaCuerpo.Punos && !ocultar;   // la mano se cierra sobre el mango
+            Anim.PunosCerrados = arma == ArmaCuerpo.Punos && !ocultar;                  // sin arma, puños cerrados
             if ((int)arma == armaMostrada && armaGo != null) { armaGo.SetActive(!ocultar); return; }
             if ((int)arma == armaMostrada && armaGo == null && arma == ArmaCuerpo.Punos) return;
             if (armaGo != null) Destroy(armaGo);
@@ -103,13 +109,17 @@ namespace Argentina1860
             var mano = Buscar(transform, "Hand_L"); var antebrazo = Buscar(transform, "LowerArm_L");
             if (mano == null || antebrazo == null) return;
             // armas hechas con piezas simples, con el mango en la palma y la hoja siguiendo el antebrazo: siempre bien agarradas (los modelos importados salían al revés o flotando)
-            var dir = (mano.position - antebrazo.position).normalized;
             var raiz = new GameObject("arma").transform;
             raiz.SetParent(mano, false);
-            raiz.position = mano.position + dir * 0.02f;
-            var arriba = Vector3.ProjectOnPlane(transform.up, dir); if (arriba.sqrMagnitude < 0.01f) arriba = transform.forward;
-            raiz.rotation = Quaternion.LookRotation(dir, arriba);
             raiz.localScale = Vector3.one / Mathf.Max(0.001f, mano.lossyScale.x);
+            if (!Empunar(raiz, mano, antebrazo))
+            {
+                // sin datos de la pose base: se sigue la dirección del antebrazo
+                var dir = (mano.position - antebrazo.position).normalized;
+                raiz.position = mano.position + dir * 0.02f;
+                var arriba = Vector3.ProjectOnPlane(transform.up, dir); if (arriba.sqrMagnitude < 0.01f) arriba = transform.forward;
+                raiz.rotation = Quaternion.LookRotation(dir, arriba);
+            }
             Paleta.Detalle = true;
             try
             {
@@ -128,6 +138,49 @@ namespace Argentina1860
             }
             finally { Paleta.Detalle = false; }
             armaGo = raiz.gameObject;
+        }
+
+        // Empuñadura (medida en Blender con Arte/blender/empunar.py, con la mano cerrada en PoseMano.Empunar):
+        // el centro del mango queda en el hueco del puño, a ESTOS metros de la muñeca: hacia los dedos, hacia la palma y a lo largo de la hoja.
+        const float GRIP_DEDOS = 0.10f, GRIP_PALMA = 0.015f, GRIP_HOJA = 0f;
+        /// Grados que baja la hoja respecto de la línea de los nudillos (en la referencia sale casi horizontal, apenas hacia arriba).
+        const float GRIP_BAJA = 15f;
+
+        /// Puño cerrado alrededor del mango, como en las referencias: la hoja sale hacia el lado del pulgar, el travesaño queda en el eje de los dedos
+        /// (vertical con el brazo caído) y el filo mira para arriba y para abajo. Los ejes salen de los huesos de los dedos en la pose base,
+        /// así sirve para cualquier hueso de mano sin saber cómo está orientado.
+        bool Empunar(Transform raiz, Transform mano, Transform antebrazo)
+        {
+            var medio = Buscar(transform, "Middle_1_L"); var indice = Buscar(transform, "Index_1_L"); var menique = Buscar(transform, "Pinky_1_L");
+            if (medio == null || indice == null || menique == null) return false;
+            SkinnedMeshRenderer smr = null; int hi = -1, mi = -1, ii = -1, pi = -1;
+            foreach (var s in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (s.sharedMesh == null) continue;
+                var bs = s.bones; hi = mi = ii = pi = -1;
+                for (int i = 0; i < bs.Length; i++) { if (bs[i] == mano) hi = i; else if (bs[i] == medio) mi = i; else if (bs[i] == indice) ii = i; else if (bs[i] == menique) pi = i; }
+                if (hi >= 0 && mi >= 0 && ii >= 0 && pi >= 0) { smr = s; break; }
+            }
+            if (smr == null) return false;
+            var bp = smr.sharedMesh.bindposes;
+            if (hi >= bp.Length || mi >= bp.Length || ii >= bp.Length || pi >= bp.Length) return false;
+            Vector3 Pos(int i) => (Vector3)bp[i].inverse.GetColumn(3);      // posición del hueso en la pose base (espacio de la malla)
+            Quaternion inv = Quaternion.Inverse(bp[hi].inverse.rotation);
+            Vector3 pMano = Pos(hi);
+            Vector3 dedos = (Pos(mi) - pMano).normalized;
+            Vector3 hoja = Pos(ii) - Pos(pi); hoja = (hoja - dedos * Vector3.Dot(hoja, dedos)).normalized;      // de meñique a índice: hacia el lado del pulgar
+            Vector3 haciaCuerpo = smr.sharedMesh.bounds.center - pMano;
+            Vector3 palma = haciaCuerpo - dedos * Vector3.Dot(haciaCuerpo, dedos) - hoja * Vector3.Dot(haciaCuerpo, hoja);   // la palma mira al cuerpo
+            if (dedos.sqrMagnitude < 1e-6f || hoja.sqrMagnitude < 1e-6f || palma.sqrMagnitude < 1e-8f) return false;
+            palma.Normalize();
+            float baja = GRIP_BAJA * Mathf.Deg2Rad;
+            Vector3 hojaM = (hoja * Mathf.Cos(baja) + dedos * Mathf.Sin(baja)).normalized;       // la hoja baja unos grados hacia los dedos
+            Vector3 filoM = (dedos - hojaM * Vector3.Dot(dedos, hojaM)).normalized;               // travesaño a lo largo de los dedos
+            float k = 1f / Mathf.Max(0.001f, mano.lossyScale.x);
+            Vector3 d = inv * dedos, p = inv * palma, h = inv * hojaM, f = inv * filoM;
+            raiz.localPosition = d * (GRIP_DEDOS * k) + p * (GRIP_PALMA * k) + h * (GRIP_HOJA * k) - h * (0.02f * k);   // centro del mango (z = 0,02 de la pieza) en el puño
+            raiz.localRotation = Quaternion.LookRotation(h, Vector3.Cross(h, f));
+            return true;
         }
 
         static void Pieza(Transform raiz, Vector3 pos, Vector3 esc, string hex)
@@ -278,10 +331,15 @@ namespace Argentina1860
             return mejor;
         }
 
+        Fauna fauna;
         void Golpear()
         {
             var o = Rival(Alcance + 0.3f, 65f);
-            if (o != null) o.Recibir(this, Dano);
+            if (o != null) { o.Recibir(this, Dano); return; }
+            if (!esJugador) return;
+            // sin rival a mano: el golpe puede alcanzar un animal (perros, vacas, ovejas...)
+            if (fauna == null) fauna = FindAnyObjectByType<Fauna>();
+            if (fauna != null) { var a = transform.position + Vector3.up * 1f; fauna.Flechazo(a, a + transform.forward * (Alcance + 0.5f), transform.forward, out _, Dano); }
         }
 
         public void Aturdir(float seg)
@@ -291,9 +349,14 @@ namespace Argentina1860
             if (Anim != null) Anim.Reiniciar("GuardiaRota");
         }
 
+        bool muertoPorPersona;
+        /// Futuro: si es true, morir a manos de otra persona te cuesta la mitad de la plata y las armas que se pueden perder (nunca el cuchillo de la misión inicial).
+        public static bool PenalizarMuertePorPersona = false;
+
         public void Recibir(Luchador atacante, float dano)
         {
             if (Muerto) return;
+            muertoPorPersona = true;
             if (agotado) dano *= 1.4f;
             var dir = transform.position - atacante.transform.position; dir.y = 0;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : atacante.transform.forward;
@@ -326,6 +389,22 @@ namespace Argentina1860
             if (Anim != null) Anim.Reiniciar("PunosGolpeCuerpo");
         }
 
+        /// Golpe de un animal (embestida): menos que un hombre armado, y no pasa si esquivás.
+        public void RecibirEmbestida(Vector3 desde, float dano)
+        {
+            if (Muerto || estado == Est.Esquivando) return;
+            muertoPorPersona = false;
+            var dir = transform.position - desde; dir.y = 0;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : -transform.forward;
+            if (estado == Est.Bloqueando) { dano *= 0.3f; energia = Mathf.Max(0f, energia - 10f); }
+            vida -= dano;
+            Polvora.Sangre(transform.position + Vector3.up * 1.3f, dir, transform.position + dir * 0.4f);
+            if (vida <= 0) { Morir(dir); return; }
+            estado = Est.Golpeado; t = 0; vel = dir * 4f;
+            if (Anim != null) Anim.Reiniciar("PunosGolpeCuerpo");
+            Decir("");
+        }
+
         void Morir(Vector3 dir)
         {
             vida = 0; estado = Est.Muerto; tMuerte = 0;
@@ -339,7 +418,34 @@ namespace Argentina1860
         {
             vida = vidaMax; energia = energiaMax; estado = Est.Libre; combo = 0;
             if (jug != null) { jug.AnimaOtro = false; jug.SoloGirar = false; }
+            if (esJugador) DespertarEnElRancho();
             tomoAnim = false;
+        }
+
+        /// Si morís, despertás en el rancho de los peones, entero y sin recordar bien cómo llegaste.
+        /// (Si te mató otra persona y PenalizarMuertePorPersona está activo, además perdés la mitad de la plata y las armas que se pueden perder.)
+        void DespertarEnElRancho()
+        {
+            var j = FindAnyObjectByType<JuegoPago>();
+            string aviso = "Te despertás en el rancho, dolorido. Alguien te trajo.";
+            if (PenalizarMuertePorPersona && muertoPorPersona)
+            {
+                int perdida = Partida.Monedas / 2; Partida.Monedas -= perdida;
+                var perdidas = new System.Collections.Generic.List<string>();
+                foreach (var id in new[] { "espada", "arco" })   // el cuchillo de la misión inicial nunca se pierde
+                    if (Partida.Cantidad(id) > 0) { Partida.Sacar(id, Partida.Cantidad(id)); perdidas.Add(id == "espada" ? "el sable" : "el arco"); }
+                if (perdida > 0 || perdidas.Count > 0)
+                    aviso += $" Te robaron {(perdida > 0 ? "$" + perdida : "")}{(perdida > 0 && perdidas.Count > 0 ? " y " : "")}{(perdidas.Count > 0 ? string.Join(" y ", perdidas) : "")}.";
+            }
+            var k = MapaPago.K(0.59f, 0.9f);
+            var p = new Vector3(k.x + 3f, 0f, -(k.y + 12f));
+            p.y = Terreno.Altura(p) + 0.3f;
+            var cc = GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            transform.position = p; transform.rotation = Quaternion.identity;
+            if (cc != null) cc.enabled = true;
+            arma = ArmaCuerpo.Punos;
+            if (j != null) j.Decir(aviso);
         }
 
         // ---------- pantalla ----------

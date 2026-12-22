@@ -14,11 +14,11 @@ namespace Argentina1860
         // qué da cada animal: cantidades de carne cruda, cuero, sebo y plumas, y cuánto lleva faenarlo
         static readonly Dictionary<string, Botin> TABLA = new Dictionary<string, Botin>
         {
-            ["vaca"] = new Botin { nombre = "vaca", segundos = 8f, cosas = new[] { ("carne_cruda", 10), ("cuero", 1), ("sebo", 2) } },
-            ["oveja"] = new Botin { nombre = "oveja", segundos = 5f, cosas = new[] { ("carne_cruda", 4), ("cuero", 1) } },
-            ["venado"] = new Botin { nombre = "venado", segundos = 5.5f, cosas = new[] { ("carne_cruda", 5), ("cuero", 1) } },
-            ["nandu"] = new Botin { nombre = "ñandú", segundos = 4f, cosas = new[] { ("carne_cruda", 3), ("pluma", 8) } },
-            ["carpincho"] = new Botin { nombre = "carpincho", segundos = 4.5f, cosas = new[] { ("carne_cruda", 4), ("cuero", 1) } },
+            ["vaca"] = new Botin { nombre = "vaca", segundos = 8f, cosas = new[] { ("carne_cruda", 3), ("cuero", 1), ("sebo", 1) } },
+            ["oveja"] = new Botin { nombre = "oveja", segundos = 5f, cosas = new[] { ("carne_cruda", 3), ("cuero", 1) } },
+            ["venado"] = new Botin { nombre = "venado", segundos = 5.5f, cosas = new[] { ("carne_cruda", 2), ("cuero", 1) } },
+            ["nandu"] = new Botin { nombre = "ñandú", segundos = 4f, cosas = new[] { ("carne_cruda", 2), ("pluma", 8) } },
+            ["carpincho"] = new Botin { nombre = "carpincho", segundos = 4.5f, cosas = new[] { ("carne_cruda", 3), ("cuero", 1) } },
             ["coipo"] = new Botin { nombre = "coipo", segundos = 3f, cosas = new[] { ("carne_cruda", 2), ("cuero", 1) } },
             ["vizcacha"] = new Botin { nombre = "vizcacha", segundos = 2.5f, cosas = new[] { ("carne_cruda", 1) } },
             ["zorro"] = new Botin { nombre = "zorro", segundos = 3f, cosas = new[] { ("cuero", 1) } },
@@ -45,6 +45,13 @@ namespace Argentina1860
         {
             if (Actual == null || f == null || jugador == null || Actual.activa) return false;
             if (!f.CadaverCerca(jugador.transform.position, 2.4f, out var esp)) return false;
+            if (Partida.Cantidad("cuchillo") == 0) { j.Decir("Sin cuchillo no podés faenar. Santos te enseña y te presta uno: hablá con él."); return true; }
+            // los animales grandes se faenan con el proceso completo de la tarea (sin asco); los chicos, rápido
+            if ((esp == "vaca" || esp == "oveja" || esp == "venado" || esp == "carpincho") && Faena.Instancia != null && !Faena.Ocupado)
+            {
+                f.CadaverCerca(jugador.transform.position, 2.4f, out _, true);   // el cuerpo sale del mundo: queda el de la faena en su lugar
+                if (Faena.Instancia.IniciarLibre(j, f.UltimoCadaver, esp)) return true;
+            }
             Actual.Empezar(j, f, jugador, esp);
             return true;
         }
@@ -113,7 +120,7 @@ namespace Argentina1860
             if (fauna != null && jug != null && !jug.Bloqueado && fauna.CadaverCerca(jug.transform.position, 2.4f, out var cerca))
             {
                 var b = TABLA.TryGetValue(cerca, out var bb) ? bb : POR_DEFECTO;
-                GUI.color = Color.white; GUI.Label(new Rect(Screen.width / 2f - 150, Screen.height * 0.72f, 300, 26), "E: faenar el " + b.nombre, sTexto);
+                GUI.color = Color.white; GUI.Label(new Rect(Screen.width / 2f - 150, Screen.height * 0.72f, 300, 26), (Partida.Cantidad("cuchillo") > 0 ? "E: faenar el " + b.nombre : "Necesitás un cuchillo para faenar"), sTexto);
             }
         }
     }

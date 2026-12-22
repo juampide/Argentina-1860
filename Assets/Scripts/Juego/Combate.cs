@@ -33,11 +33,22 @@ namespace Argentina1860
         {
             var kb = Keyboard.current; var gp = Gamepad.current;
             if (kb != null && kb.f7Key.wasPressedThisFrame) PonerEnemigo();
+            if (!Faena.Ocupado && !Luchador.Disponible(l.arma)) l.arma = ArmaCuerpo.Punos;   // se te acabó el arma (se vendió o se perdió)
             bool libre = jug != null && !jug.Bloqueado && jug.Montura == null && (arq == null || !arq.Ocupado) && !jug.Agachado;
             if (!libre) { l.pideBloquear = false; return; }
-            if (((kb != null && kb.vKey.wasPressedThisFrame) || (gp != null && gp.dpad.up.wasPressedThisFrame)) && l.estado == Luchador.Est.Libre) l.arma = (ArmaCuerpo)(((int)l.arma + 1) % 3);
+            if (((kb != null && kb.vKey.wasPressedThisFrame) || (gp != null && gp.dpad.up.wasPressedThisFrame)) && l.estado == Luchador.Est.Libre) CambiarArma();
             if ((kb != null && kb.jKey.wasPressedThisFrame) || (gp != null && gp.buttonWest.wasPressedThisFrame)) l.pideAtacar = true;
             l.pideBloquear = (kb != null && kb.kKey.isPressed) || (gp != null && (gp.leftShoulder.isPressed || gp.leftTrigger.isPressed));
+        }
+
+        /// V: pasa a la siguiente arma que tengas en el morral (puños, cuchillo, sable).
+        void CambiarArma()
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                var a = (ArmaCuerpo)(((int)l.arma + i) % 3);
+                if (Luchador.Disponible(a)) { l.arma = a; return; }
+            }
         }
 
         void PonerEnemigo()

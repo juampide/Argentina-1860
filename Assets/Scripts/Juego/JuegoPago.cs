@@ -83,12 +83,23 @@ namespace Argentina1860
             avisoT = 4.5f;
         }
 
+        /// Cuenta una tarea bien hecha (arreo o faena). A la tercera, Anselmo te hace llegar un sable viejo: las armas se ganan de a poco.
+        public void TareaCumplida()
+        {
+            Partida.Ganar("tareas", 1f, avisar: false);
+            if (Partida.Xp("tareas") >= 3f && Partida.Cantidad("espada") == 0)
+            {
+                Partida.Dar("espada", 1, forzar: true);
+                misionTexto += " Anselmo te manda un sable viejo: dice que ya te lo ganaste. Apretá V para equiparlo.";
+            }
+        }
+
         // ---------- arreo ----------
         void FinArreo(Fauna.ResultadoArreo r)
         {
             int antes = NivelArreo;
             monedas += r.pago; Partida.Ganar(Partida.ARREO, r.xp, avisar: false); arreoUlt = r;
-            if (r.ok) { misionTitulo = "Tarea cumplida"; misionTexto = "Hablá con Anselmo si querés otra tanda de vacas."; }
+            if (r.ok) { misionTitulo = "Tarea cumplida"; misionTexto = "Hablá con Anselmo si querés otra tanda de vacas."; TareaCumplida(); }
             else { misionTitulo = "Se acabó el tiempo"; misionTexto = $"Metiste {r.dentro} de {Fauna.ArreoTotal}. Hablá con Anselmo para intentarlo de nuevo."; }
             Decir((r.ok ? $"¡Todas adentro! Ganaste ${r.pago}." : $"Tiempo. Cobrás ${r.pago} por {r.dentro} vacas.") + (NivelArreo > antes ? $" Arreo sube a nivel {NivelArreo}." : ""));
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Argentina1860
 {
     /// Para qué sirve un objeto (ordena el morral y decide qué se puede hacer con él).
-    public enum TipoObjeto { Mercaderia, Herramienta, Carnada, Pescado, Comida, Material }
+    public enum TipoObjeto { Mercaderia, Herramienta, Carnada, Pescado, Comida, Material, Arma }
 
     /// <summary>
     /// Ficha de un objeto que se puede llevar en el morral: mercadería de la pulpería, herramientas, carnada,

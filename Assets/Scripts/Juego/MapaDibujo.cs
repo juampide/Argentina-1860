@@ -284,8 +284,9 @@ namespace Argentina1860
             var ocupado = new List<Rect>();
             void Marca(Lugar l, bool esDest)
             {
+                if (!esDest && Niebla.Explorado(new Vector3(l.x, 0, -l.z)) < 0.3f) return;   // lugar todavía no explorado
                 var sp = Pant(l.x, l.z);
-                float d = Mathf.Sqrt((l.x - px) * (l.x - px) + (l.z - pz) * (l.z - pz));
+                float d =Mathf.Sqrt((l.x - px) * (l.x - px) + (l.z - pz) * (l.z - pz));
                 bool fuera = sp.magnitude > M;
                 float X = sp.x, Y = sp.y;
                 if (fuera) { float f = M / sp.magnitude; X *= f; Y *= f; }
@@ -371,13 +372,33 @@ namespace Argentina1860
                     t = Tex(x0, y1); GL.TexCoord2(t.x, t.y); GL.Vertex3(x0, y1, 0);
                 }
             GL.End();
+            // niebla de guerra: lo no explorado se oscurece sobre el mapa
+            var fog = Niebla.TexturaMapa;
+            if (fog != null)
+            {
+                if (matFog == null) matFog = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave };
+                matFog.mainTexture = fog;
+                matFog.SetPass(0);
+                GL.Begin(GL.QUADS);
+                GL.Color(new Color(1, 1, 1, Niebla.OPACO_MAPA));
+                for (int i = 0; i < N; i++)
+                    for (int j = 0; j < N; j++)
+                    {
+                        float x0 = i * paso, y0 = j * paso, x1 = x0 + paso, y1 = y0 + paso;
+                        var t = Tex(x0, y0); GL.TexCoord2(t.x, t.y); GL.Vertex3(x0, y0, 0);
+                        t = Tex(x1, y0); GL.TexCoord2(t.x, t.y); GL.Vertex3(x1, y0, 0);
+                        t = Tex(x1, y1); GL.TexCoord2(t.x, t.y); GL.Vertex3(x1, y1, 0);
+                        t = Tex(x0, y1); GL.TexCoord2(t.x, t.y); GL.Vertex3(x0, y1, 0);
+                    }
+                GL.End();
+            }
             BorrarFuera(pS);
             GL.PopMatrix();
             RenderTexture.active = antes;
             hayPedido = false;
         }
 
-        Material matBorrar;
+        Material matBorrar, matFog;
 
         /// Deja transparente todo lo que queda fuera del círculo inscripto (color del papel con alfa 0, para que el borde no quede oscuro).
         void BorrarFuera(float S)
@@ -416,8 +437,10 @@ namespace Argentina1860
             float eg = area.width / ANCHO;
             GUI.DrawTexture(new Rect(0, 0, area.width, area.height), Base);
             Vector2 P(float x, float z) => new Vector2((x + ANCHO / 2) * eg, (z + ALTO / 2) * eg);
-            foreach (var l in lugares) { var q = P(l.x, l.z); Punto(q.x, q.y, 4, new Color(0.227f, 0.165f, 0.11f)); Texto(l.n, q.x, q.y - 13, TINTA, false, 13); }
-            foreach (var n in personas) { var q = P(n.x, n.y); Punto(q.x, q.y, 2.5f, new Color(0.353f, 0.416f, 0.541f)); }
+            var fog = Niebla.TexturaMapa;
+            if (fog != null) GUI.DrawTexture(new Rect(0, 0, area.width, area.height), fog, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, Niebla.OPACO_MAPA), 0, 0);
+            foreach (var l in lugares) { if (Niebla.Explorado(new Vector3(l.x, 0, -l.z)) < 0.3f) continue; var q = P(l.x, l.z); Punto(q.x, q.y, 4, new Color(0.227f, 0.165f, 0.11f)); Texto(l.n, q.x, q.y - 13, TINTA, false, 13); }
+            foreach (var n in personas) { if (Niebla.Visibilidad(new Vector3(n.x, 0, -n.y)) < 0.35f) continue; var q = P(n.x, n.y); Punto(q.x, q.y, 2.5f, new Color(0.353f, 0.416f, 0.541f)); }
             if (destino.HasValue)
             {
                 var q = P(destino.Value.x, destino.Value.z);

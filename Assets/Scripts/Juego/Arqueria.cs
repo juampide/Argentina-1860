@@ -108,7 +108,7 @@ namespace Argentina1860
             var kb = Keyboard.current; var gp = Gamepad.current;
             if (!jug.Bloqueado && fase == Fase.Libre)
             {
-                if (kb != null && kb.bKey.wasPressedThisFrame) { if (tieneArco) GuardarArco(); else SacarArco(); }
+                if (kb != null && kb.bKey.wasPressedThisFrame) { if (tieneArco) GuardarArco(); else if (Partida.Cantidad("arco") > 0) SacarArco(); else FindAnyObjectByType<JuegoPago>()?.Decir("No tenés arco. Se compra en la pulpería."); }
                 bool tira = (kb != null && kb.fKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
                 if (tira && tieneArco) { fase = Fase.Disparando; tFase = 0; soltada = false; }
             }
@@ -175,7 +175,7 @@ namespace Argentina1860
                 float ang = Vector3.Angle(fwd, plano);   // solo cuenta el giro a los costados: la altura se corrige sola
                 if (ang < mejorAng) { mejorAng = ang; mejor = pecho; hay = true; }
             }
-            foreach (var n in FindObjectsByType<NPC>(FindObjectsSortMode.None))
+            foreach (var n in FindObjectsByType<NPC>())
                 if (n != null && !n.Muerto && n.transform != transform) Probar(n.transform.position + Vector3.up * 1.25f * n.Modelo.Escala);
             var fauna = FindAnyObjectByType<Fauna>();
             if (fauna != null) foreach (var p in fauna.BlancosVivos()) Probar(p);
@@ -232,7 +232,7 @@ namespace Argentina1860
         bool Impacto(Vector3 a, Vector3 b, Vector3 dir, out Transform victima, out Vector3 punto)
         {
             victima = null; punto = b;
-            foreach (var n in FindObjectsByType<NPC>(FindObjectsSortMode.None))
+            foreach (var n in FindObjectsByType<NPC>())
             {
                 if (n == null || n.Muerto) continue;
                 var pie = n.transform.position;

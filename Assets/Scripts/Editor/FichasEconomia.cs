@@ -18,7 +18,7 @@ namespace Argentina1860
         [InitializeOnLoadMethod]
         static void CrearSiFaltan()
         {
-            EditorApplication.delayCall += () => { if (!File.Exists(OBJETOS + "/sebo.asset")) Crear(); };
+            EditorApplication.delayCall += () => { if (!File.Exists(OBJETOS + "/sebo.asset") || !File.Exists(OBJETOS + "/cuchillo.asset")) Crear(); };
         }
 
         [MenuItem("Argentina 1860/Economía/Crear las fichas que falten")]
@@ -45,6 +45,11 @@ namespace Argentina1860
             // ---------- faena (ver Docs/guion/faena.md) ----------
             Obj("sebo", "Sebo", TipoObjeto.Material, 1.5f, 4, compra: true, desc: "Grasa blanca de la riñonada, todavía tibia y pegajosa. Para velas, jabón y engrasar cuero.");
             Obj("matambre", "Matambre", TipoObjeto.Comida, 1.5f, 6, compra: true, alimenta: 0.35f, desc: "El corte de entre el cuero y las costillas. Crudo, recién sacado.", comer: "Te comiste el matambre. Lo tuyo te costó, pero estaba bueno, y eso es lo que más te perturba.");
+
+            // ---------- armas (se consiguen por misiones o se compran; arrancás sin ninguna) ----------
+            Obj("cuchillo", "Cuchillo", TipoObjeto.Arma, 0.4f, 25, desc: "Cuchillo de hoja corta y cabo de madera. Sirve para faenar y, si hace falta, para defenderse de cerca.");
+            Obj("arco", "Arco y flechas", TipoObjeto.Arma, 1.2f, 45, vende: true, desc: "Arco de madera dura con flechas de punta de hueso. Mata a distancia: B lo saca y F dispara.");
+            Obj("espada", "Sable", TipoObjeto.Arma, 2f, 120, desc: "Un sable de caballería viejo, pesado y bien afilado. Alcanza más lejos que un cuchillo y pega mucho más fuerte, pero cansa.");
 
             //   id, nombre, peso, precio, laguna, arroyo, abundancia, fuerza, hora
             Pez("mojarra", "Mojarra", 0.05f, 1, true, true, 2.4f, 0.1f, HoraPesca.Siempre, cat: "carnada", desc: "Pescadito plateado que pica de a montones. No se vende: sirve de carnada.");

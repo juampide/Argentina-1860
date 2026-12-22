@@ -33,6 +33,9 @@ namespace Argentina1860
         public Vector3? FocoForzado { get; set; }
         /// Vista forzada (por ejemplo, más cerca durante un diálogo).
         public float? VistaForzada { get; set; }
+        /// Inclinación forzada de la vista (radianes; 45° normal, 90° es desde arriba). Se acerca de a poco.
+        public float? PitchForzado { get; set; }
+        float pitchAct = Mathf.PI / 4;
         /// Apaga el recorte tramado de árboles y cercos (mientras la cámara de diálogo está en uso).
         public bool RecorteApagado { get; set; }
         /// Plano de cine: cámara en perspectiva puesta a mano (posición, punto al que mira, campo de visión). Anula la vista isométrica mientras tenga valor.
@@ -63,7 +66,7 @@ namespace Argentina1860
                 yawVis = yaw; vistaAct = vista; foco = objetivo.position; listo = true;
             }
 
-            if (Application.isPlaying && Keyboard.current != null && VistaForzada == null)
+            if (Application.isPlaying && Keyboard.current != null && VistaForzada == null && !Niebla.Activa)   // con la niebla de guerra la cámara queda fija
             {
                 if (Keyboard.current.qKey.wasPressedThisFrame) yaw -= Mathf.PI / 2;
                 if (Keyboard.current.rKey.wasPressedThisFrame) yaw += Mathf.PI / 2;
@@ -82,7 +85,7 @@ namespace Argentina1860
             foco.x += (destino.x - foco.x) * Mathf.Min(1, dt * 6);
             foco.z += (destino.z - foco.z) * Mathf.Min(1, dt * 6);
             float py = objetivo.position.y;
-            const float pitch = Mathf.PI / 4;
+            pitchAct = Mathf.Lerp(pitchAct, PitchForzado ?? Mathf.PI / 4, Mathf.Min(1, dt * 3)); float pitch = pitchAct;
             float cp = Mathf.Cos(pitch);
             // la cámara está lejos y alta: no choca con nada
             var pos = new Vector3(foco.x + Mathf.Cos(yawVis) * cp * distancia, py + 1 + Mathf.Sin(pitch) * distancia, foco.z - Mathf.Sin(yawVis) * cp * distancia);

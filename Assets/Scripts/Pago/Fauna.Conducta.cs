@@ -233,10 +233,56 @@ namespace Argentina1860
             return best;
         }
 
+
+        Luchador luchJugador;
+        /// Un animal furioso va derecho hacia quien mató a uno de los suyos y lo embiste. Devuelve false cuando se le pasó la furia.
+        bool Embestir(Animal a, Rasgo r, Vector2 jug, float dJug, float dt)
+        {
+            a.furia -= dt; a.golpeT -= dt;
+            if (dJug > 70f || a.furia <= 0f) { a.furia = 0; return false; }
+            if (luchJugador == null || luchJugador.Muerto) { if (luchJugador == null) foreach (var l in Luchador.Todos) if (l.esJugador) { luchJugador = l; break; } if (luchJugador == null || luchJugador.Muerto) { a.furia = 0; return false; } }
+            a.echado = 0; a.escondido = false; a.estado = "correr";
+            var pa = new Vector2(a.x, a.z);
+            float ang = Mathf.Atan2(jug.x - pa.x, jug.y - pa.y);
+            bool faenando = Faena.Ocupado || FaenaRapida.Ocupado;
+
+            // 1) acechar: te sigue y se acerca de frente
+            // 2) preparar el golpe (0 a 0,45 s): se planta, te mira y echa la cabeza hacia atrás: ahí lo ves venir
+            // 3) el golpe (0,45 s): una arremetida corta hacia vos; si seguís cerca, pega
+            // 4) recobrar el aire (hasta 1,4 s) antes de poder volver a atacar
+            float pitch = -0.04f, v;
+            if (a.atkT >= 0f)
+            {
+                a.atkT += dt;
+                a.yaw += Ang(ang - a.yaw) * Mathf.Min(1, dt * 10f);
+                if (a.atkT < 0.45f) { v = 0f; pitch = 0.12f; }
+                else if (a.atkT < 0.65f)
+                {
+                    v = r.carrera * 1.9f; pitch = -0.14f;
+                    if (!a.pego && dJug < 2.9f && !faenando)
+                    {
+                        a.pego = true;
+                        luchJugador.RecibirEmbestida(a.G.position, Mathf.Clamp((RCOL.TryGetValue(a.esp, out var rc) ? rc : 0.4f) * 30f, 3f, 14f));
+                    }
+                }
+                else { v = 0f; pitch = -0.02f; }
+                if (dJug > 1.3f && v > 0f) Mover(a, r, ang, v, dt);
+                if (a.atkT >= 1.4f) { a.atkT = -1f; a.pego = false; a.golpeT = 0.3f; }
+                Pose(a, r, v, pitch, dt);
+                return true;
+            }
+            v = (faenando && dJug < 3f) ? 0f : r.carrera * 0.95f;
+            if (dJug > 1.5f) Mover(a, r, ang, v, dt);
+            Pose(a, r, v, pitch, dt);
+            if (dJug < 2.6f && a.golpeT <= 0f && !faenando) { a.atkT = 0f; a.pego = false; a.golpeT = 0f; a.m.Atacar(); }
+            return true;
+        }
+
         void Pensar(Animal a, Vector2 jug, float dJug, float dt, float t)
         {
             if (!RASGOS.TryGetValue(a.esp, out var r)) { Deambular(a, null, dt, t); return; }
             if (a.muerto) { Muerto(a, dt); return; }
+            if (a.furia > 0 && Embestir(a, r, jug, dJug, dt)) return;
             a.t -= dt;
             var pa = new Vector2(a.x, a.z);
 
@@ -575,7 +621,8 @@ namespace Argentina1860
             a.muertoT += dt;
             // tirado de costado
             a.G.position = new Vector3(a.x, Alt(a.x, a.z) + 0.1f, -a.z);
-            a.G.rotation = Conv.Rot(0, a.yaw, 1.45f);
+            if (a.m.TieneMuerte) { a.G.rotation = Conv.Rot(0, a.yaw, 0); a.m.Morir(); }   // el modelo cae con su propia animación
+            else a.G.rotation = Conv.Rot(0, a.yaw, 1.45f);
             a.m.Bailar(0);
         }
 
@@ -596,7 +643,7 @@ namespace Argentina1860
                 var o = osamentas[i];
                 if (o.muertoT > 300 && Vector2.Distance(jug, new Vector2(o.x, o.z)) > 160)
                 {
-                    o.muerto = false; o.estado = "pastar"; o.t = 3;
+                    o.muerto = false; o.estado = "pastar"; o.t = 3; o.m.Revivir();
                     var c = o.manada != null ? o.manada.campo : o.casa;
                     o.x = c.x + (Random.value - 0.5f) * 20; o.z = c.y + (Random.value - 0.5f) * 20;
                     osamentas.RemoveAt(i);
