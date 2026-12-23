@@ -36,8 +36,41 @@ MonoBehaviour:
     escala: 1
     contextura: 1.08
     variante: 1
-  modeloBlender: {fileID: 919132149155446097, guid: f035bb4a48697df448a8845aeeb25f41, type: 3}
-  escalaModelo: 1.02
+  modeloBlender: {fileID: 919132149155446097, guid: 456fbbcf065a1d0498e9d1ba7a85443d, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 1
+    contextura: 0
+    panza: 0
+    ancho: 0
+    mandibula: 0
+    menton: 0.3
+    mejillas: -0.4
+    pomulos: 0
+    nariz: 0.4
+    narizAncha: 0
+    cejas: 0
+    ojos: 0
+    boca: 0
+    labios: -0.3
+    cambiarPiel: 1
+    piel: {r: 0.8784314, g: 0.7058824, b: 0.5803922, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.41568628, g: 0.2901961, b: 0.16470589, a: 1}
+    barba: 0
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.35686275, g: 0.43529412, b: 0.35686275, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.35686275, g: 0.43529412, b: 0.35686275, a: 1}
+    cambiarPanuelo: 0
+    panuelo: {r: 0.47843137, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 0
+    colorSombrero: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
   conversacionCine: 0
   lineas:
   - "Pas\xE1, pas\xE1, que ten\xE9s cara de no haber probado bocado. Siempre sobra algo de guiso para los peones."

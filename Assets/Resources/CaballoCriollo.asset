@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6be50c674e198164684db6842dd3a196, type: 3}
+  m_Name: CaballoCriollo
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.CaballoDatos
+  cuerpo: {fileID: 4300000, guid: c9e974f9226d03843ab9bf785ae197fd, type: 2}
+  apero: {fileID: 4300000, guid: 2c86367413958f442b7a23827d1695ef, type: 2}
+  huesos:
+  - Back
+  - BackLeg.L
+  - BackLeg.R
+  - BackLowerLeg.L
+  - BackLowerLeg.R
+  - BackShoulder.L
+  - BackShoulder.R
+  - BackUpperLeg.L
+  - BackUpperLeg.R
+  - Ear1.L
+  - Ear1.R
+  - Ear2.L
+  - Ear2.R
+  - FF.L
+  - FF.R
+  - FFB.L
+  - FFB.R
+  - FrontLowerLeg.L
+  - FrontLowerLeg.R
+  - FrontShoulder.L
+  - FrontShoulder.R
+  - FrontUpperLeg.L
+  - FrontUpperLeg.R
+  - Head
+  - IKBackLeg.L
+  - IKBackLeg.R
+  - IKFrontLeg.L
+  - IKFrontLeg.R
+  - Neck1
+  - Neck2
+  - Neck3
+  - Tail1
+  - Tail2
+  - Tail3
+  - Tail4
+  - Tail5
+  - Torso
+  - Torso2
+  - Torso3
+  - Tail6
+  - Tail7
+  pelajes:
+  - nombre: zaino
+    clave: {r: 0.47843137, g: 0.2901961, b: 0.16470589, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 9a29d738ebea1a648baa3df2b8785054, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: 53a4fa9d081dd5548ade6d7c1dc39922, type: 2}
+    - {fileID: 2100000, guid: 3f4b5fe734067584a8263fc8a5536f9b, type: 2}
+  - nombre: zaino
+    clave: {r: 0.3529412, g: 0.22745098, b: 0.14117648, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 9a29d738ebea1a648baa3df2b8785054, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: 53a4fa9d081dd5548ade6d7c1dc39922, type: 2}
+    - {fileID: 2100000, guid: 3f4b5fe734067584a8263fc8a5536f9b, type: 2}
+  - nombre: oscuro
+    clave: {r: 0.16470589, g: 0.1254902, b: 0.09411765, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 26ea72f454bedfd4eab915bc3fd4de92, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: 3b972c34166d673498ae13cf398d5342, type: 2}
+    - {fileID: 2100000, guid: 078a7b8852003014ea4c25675f2b4d81, type: 2}
+  - nombre: alazan
+    clave: {r: 0.65882355, g: 0.45882353, b: 0.2901961, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 003be8755c9f70042be518485ab091dd, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: ace57dd3cb668a04b9051e64285e2743, type: 2}
+    - {fileID: 2100000, guid: 7e34c28339ec8884da4be148481dd30d, type: 2}
+  - nombre: gateado
+    clave: {r: 0.7882353, g: 0.654902, b: 0.4745098, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 4aff0e5d065d1be45aac3a04013a76c9, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: b03fef14a730a2f49b18e2735711bd2c, type: 2}
+    - {fileID: 2100000, guid: df15da0a9a2873c408d76322ab1ba37f, type: 2}
+  - nombre: overo
+    clave: {r: 0.5411765, g: 0.3529412, b: 0.20392157, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 91c3fb6cff8bbc541bed3d708ba1f63d, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: 5954f84f0df088a41b499ab925c839d6, type: 2}
+    - {fileID: 2100000, guid: 378f8dddf740b754eb7cbf62e91354c5, type: 2}
+  - nombre: tordillo
+    clave: {r: 0.36078432, g: 0.38039216, b: 0.40784314, a: 1}
+    materiales:
+    - {fileID: 2100000, guid: 9a9e6e0651d858a4b8d93a338272a7b1, type: 2}
+    - {fileID: 2100000, guid: 2fe7d37a3bc7a8d41b258ee5675562c2, type: 2}
+    - {fileID: 2100000, guid: c10c5b6f448c78a4c8746363e9293e0a, type: 2}
+    - {fileID: 2100000, guid: 13f67b15dc0bf22418f69b087c5f8146, type: 2}
+    - {fileID: 2100000, guid: f0bb40a448449eb498bf5784c2b80524, type: 2}
+  materialesApero:
+  - {fileID: 2100000, guid: 02aa1a6e28f9d2c4b91e31be569b82ad, type: 2}
+  - {fileID: 2100000, guid: 73f66c1d3783e7c459f75e613a6fb2f8, type: 2}
+  - {fileID: 2100000, guid: 12db564941216b9458f0aa30c975e558, type: 2}
+  - {fileID: 2100000, guid: 462eb7b4e58495a429e91cfe1b268410, type: 2}
+  - {fileID: 2100000, guid: 1412bcc93585fd049a9bdfafeb9d6efd, type: 2}
+  - {fileID: 2100000, guid: 1c6c286a450d6484db1eb2c36daa6abb, type: 2}
+  soga: {fileID: 2100000, guid: 8381137fc3932b040829b134a0a3bd93, type: 2}

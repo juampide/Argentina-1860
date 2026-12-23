@@ -37,7 +37,40 @@ MonoBehaviour:
     contextura: 1
     variante: 0
   modeloBlender: {fileID: 919132149155446097, guid: 0b7d9ce56ec8c7c4c9107b117191a77d, type: 3}
-  escalaModelo: 1.1
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 1
+    contextura: 0
+    panza: 0
+    ancho: 0
+    mandibula: 0
+    menton: 0
+    mejillas: 0
+    pomulos: 0
+    nariz: 0
+    narizAncha: 0
+    cejas: 0
+    ojos: 0
+    boca: 0
+    labios: 0
+    cambiarPiel: 1
+    piel: {r: 0.827451, g: 0.63529414, b: 0.5137255, a: 1}
+    cambiarPelo: 0
+    pelo: {r: 0.22745098, g: 0.16470589, b: 0.10980392, a: 1}
+    barba: 0
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 0
+    arriba: {r: 0.5411765, g: 0.47843137, b: 0.3529412, a: 1}
+    cambiarAbajo: 0
+    abajo: {r: 0.2901961, g: 0.22745098, b: 0.16470589, a: 1}
+    cambiarPanuelo: 0
+    panuelo: {r: 0.47843137, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 0
+    colorSombrero: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
   conversacionCine: 0
   lineas: []
   personalidad: 

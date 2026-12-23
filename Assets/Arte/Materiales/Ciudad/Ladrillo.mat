@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _ARMMAP
   - _NORMALMAP
   m_InvalidKeywords: []
   m_LightmapFlags: 4
@@ -24,12 +25,16 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _ArmMap:
+        m_Texture: {fileID: 2800000, guid: 0404b71eec66c3a4b974607450ca9a69, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: d08ddd0f48cff47f0bb8b9acbb904eb7, type: 3}
+        m_Texture: {fileID: 2800000, guid: cd628a31b106fc748bfd600dc478d983, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 3b50031d727bb4d089bf74b52077c748, type: 3}
+        m_Texture: {fileID: 2800000, guid: e0bbf099fc9900f46b3b54ade4834d6e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -38,9 +43,12 @@ Material:
     - _BumpScale: 1
     - _Cull: 0
     - _Grietas: 0
+    - _Mece: 0
     - _Metallic: 0
-    - _Smoothness: 0
-    - _Suciedad: 1
+    - _Pie: 0.6
+    - _Pisable: 0
+    - _Smoothness: 0.6
+    - _Suciedad: 0.6
     - _Ventana: 0
     - _Xray: 0
     m_Colors:

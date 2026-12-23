@@ -1,0 +1,24 @@
+newmtl corteza_ombu
+Kd 1 1 1
+newmtl hojas_ombu
+Kd 1 1 1
+newmtl corteza_tala
+Kd 1 1 1
+newmtl hojas_tala
+Kd 1 1 1
+newmtl corteza_espinillo
+Kd 1 1 1
+newmtl hojas_espinillo
+Kd 1 1 1
+newmtl corteza_coronillo
+Kd 1 1 1
+newmtl hojas_coronillo
+Kd 1 1 1
+newmtl corteza_sauce
+Kd 1 1 1
+newmtl hojas_sauce
+Kd 1 1 1
+newmtl corteza_ceibo
+Kd 1 1 1
+newmtl hojas_ceibo
+Kd 1 1 1

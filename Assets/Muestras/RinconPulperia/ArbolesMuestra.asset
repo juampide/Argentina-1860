@@ -1,0 +1,1035 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea53766d57fadda44ac90bb937d02d10, type: 3}
+  m_Name: ArbolesMuestra
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.BosqueDatos
+  variantes:
+  - especie: cortadera
+    partes:
+    - malla: {fileID: 4300000, guid: bc59017e842f8452cbc0ebd4d9de3d61, type: 2}
+      materiales:
+      - {fileID: 2100000, guid: 267b6d037bff843998cddc0ba52c7206, type: 2}
+      - {fileID: 2100000, guid: 8c335426d61194a2eae1d3e6d0c456fe, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0
+    altoTronco: 0
+  - especie: ombu
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 2dfc03917451140448179ce5aeabd521, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 551fa46b6a1d8be43af64776127ed6d8, type: 2}
+      - {fileID: 2100000, guid: 84c7d51b585cc554280f958f71e14350, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 1.3
+    altoTronco: 6
+  - especie: ombu
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 6578fe7e2a708104ea4a2e0208e3d28f, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 551fa46b6a1d8be43af64776127ed6d8, type: 2}
+      - {fileID: 2100000, guid: 84c7d51b585cc554280f958f71e14350, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 1.3
+    altoTronco: 6
+  - especie: ombu
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: b31a6fe52161eb2479cbee395b679191, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 551fa46b6a1d8be43af64776127ed6d8, type: 2}
+      - {fileID: 2100000, guid: 84c7d51b585cc554280f958f71e14350, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 1.3
+    altoTronco: 6
+  - especie: tala
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: f93e0d89bc5d8d143ac3a21a59023d31, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: c7531473933b976408d82b7a59600dea, type: 2}
+      - {fileID: 2100000, guid: 34799615213dce14c938b01e404f0fee, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.3
+    altoTronco: 2.6
+  - especie: tala
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 8f0a156e1f5994f45b0661bca0f92213, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: c7531473933b976408d82b7a59600dea, type: 2}
+      - {fileID: 2100000, guid: 34799615213dce14c938b01e404f0fee, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.3
+    altoTronco: 2.6
+  - especie: tala
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 509e759c745089b4fa89caabbf71db4b, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: c7531473933b976408d82b7a59600dea, type: 2}
+      - {fileID: 2100000, guid: 34799615213dce14c938b01e404f0fee, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.3
+    altoTronco: 2.6
+  - especie: espinillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 323c38be369dda544abd312b0204e6e2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 1311ac06473c0cf4eb8cb95d859438ef, type: 2}
+      - {fileID: 2100000, guid: 8bd24afb20f78d940b642200c6e06e4a, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.22
+    altoTronco: 2.4
+  - especie: espinillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: ba8e6cec7f65ca446968c1dfc6814c55, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 1311ac06473c0cf4eb8cb95d859438ef, type: 2}
+      - {fileID: 2100000, guid: 8bd24afb20f78d940b642200c6e06e4a, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.22
+    altoTronco: 2.4
+  - especie: espinillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 5741a38e9b6cfd149b5fbf640729c3a0, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 1311ac06473c0cf4eb8cb95d859438ef, type: 2}
+      - {fileID: 2100000, guid: 8bd24afb20f78d940b642200c6e06e4a, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.22
+    altoTronco: 2.4
+  - especie: coronillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 06130ddbf03d97f4baad62d43a6ff517, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: e493689e9a92c7b468924401ae9903a1, type: 2}
+      - {fileID: 2100000, guid: 49e05da113ec67649a890b8bd4844794, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.38
+    altoTronco: 3.2
+  - especie: coronillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 7c07f138f70d284409ebc353f1b0f04f, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: e493689e9a92c7b468924401ae9903a1, type: 2}
+      - {fileID: 2100000, guid: 49e05da113ec67649a890b8bd4844794, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.38
+    altoTronco: 3.2
+  - especie: coronillo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 6e602c55c0da53b40b8ea96f7d9ad411, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: e493689e9a92c7b468924401ae9903a1, type: 2}
+      - {fileID: 2100000, guid: 49e05da113ec67649a890b8bd4844794, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.38
+    altoTronco: 3.2
+  - especie: sauce
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 76b19c4f421cbce418e497837884abec, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f271493845e25b542a119c59e37eab16, type: 2}
+      - {fileID: 2100000, guid: 652ec52f46acfa642808269df1982ffc, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.42
+    altoTronco: 3.2
+  - especie: sauce
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 4ec35d6e80ef2ac469b0ee6dc1e0a1b7, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f271493845e25b542a119c59e37eab16, type: 2}
+      - {fileID: 2100000, guid: 652ec52f46acfa642808269df1982ffc, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.42
+    altoTronco: 3.2
+  - especie: sauce
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 0729dad206ab3274880f6cd6959908c5, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f271493845e25b542a119c59e37eab16, type: 2}
+      - {fileID: 2100000, guid: 652ec52f46acfa642808269df1982ffc, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.42
+    altoTronco: 3.2
+  - especie: ceibo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 69d0d76cda9778d45ae92341caed8295, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: bddf8e91c6a588f47bd133f9ab123a01, type: 2}
+      - {fileID: 2100000, guid: 4fc7836486c1623409e9443c66505ff0, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.35
+    altoTronco: 2.8
+  - especie: ceibo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 0e03644cfed7c4e48b36cd9d922eeea7, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: bddf8e91c6a588f47bd133f9ab123a01, type: 2}
+      - {fileID: 2100000, guid: 4fc7836486c1623409e9443c66505ff0, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.35
+    altoTronco: 2.8
+  - especie: ceibo
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 26145c2c2997b824b8b6feefb95eedd0, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: bddf8e91c6a588f47bd133f9ab123a01, type: 2}
+      - {fileID: 2100000, guid: 4fc7836486c1623409e9443c66505ff0, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    radio: 0.35
+    altoTronco: 2.8
+  pastos:
+  - nombre: Mata corta
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 89120f5f1504fbb409c42629554622ba, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 959884a2c2d56344991d58bdb2a0fade, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 2.2
+    verde: 1
+    seco: 0.6
+    escMin: 0.9
+    escMax: 1.5
+  - nombre: Mata media
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: e75d20241108c344fab82b0ab1e60eb1, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 959884a2c2d56344991d58bdb2a0fade, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 1.3
+    verde: 1
+    seco: 0.7
+    escMin: 0.9
+    escMax: 1.5
+  - nombre: Mata seca
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: 8722031a9a11b9a42a37f04e70d00244, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 959884a2c2d56344991d58bdb2a0fade, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 1.3
+    verde: 0.35
+    seco: 1
+    escMin: 0.9
+    escMax: 1.5
+  - nombre: Mata alta
+    partes:
+    - malla: {fileID: -2432090755550338912, guid: d653eba77e07d584191f8e41d8071004, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 959884a2c2d56344991d58bdb2a0fade, type: 2}
+      matriz:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.3
+    verde: 0.5
+    seco: 1
+    escMin: 0.9
+    escMax: 1.4
+  - nombre: Yuyo 4
+    partes:
+    - malla: {fileID: 8208105549299689762, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 5
+    partes:
+    - malla: {fileID: 3879689881679880640, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 6
+    partes:
+    - malla: {fileID: 4022522940886391411, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 7
+    partes:
+    - malla: {fileID: 1143659398941723948, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 8
+    partes:
+    - malla: {fileID: 5695310033489916224, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 9
+    partes:
+    - malla: {fileID: -1068979323626707005, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 10
+    partes:
+    - malla: {fileID: -5820430847522109114, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 11
+    partes:
+    - malla: {fileID: 7766455316407014835, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 12
+    partes:
+    - malla: {fileID: -1211688430374067426, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 13
+    partes:
+    - malla: {fileID: -1881646624524112512, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 14
+    partes:
+    - malla: {fileID: 7833489299078873321, guid: 9a204c98c51b7314aa26ef0299a8f87e, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: 2b2e829baedae0f48b90649b03abac6f, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 3
+    escMax: 5
+  - nombre: Yuyo 15
+    partes:
+    - malla: {fileID: 4333001670709678506, guid: d95b1a875174a1b48aeb149a6bcdf1d2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f8db8719af3b16c47a80491ec274a3e2, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 1
+    escMax: 1.8
+  - nombre: Yuyo 16
+    partes:
+    - malla: {fileID: -1194765819811160988, guid: d95b1a875174a1b48aeb149a6bcdf1d2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f8db8719af3b16c47a80491ec274a3e2, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 1
+    escMax: 1.8
+  - nombre: Yuyo 17
+    partes:
+    - malla: {fileID: -3532500062280984787, guid: d95b1a875174a1b48aeb149a6bcdf1d2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f8db8719af3b16c47a80491ec274a3e2, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 1
+    escMax: 1.8
+  - nombre: Yuyo 18
+    partes:
+    - malla: {fileID: -3017959995843890192, guid: d95b1a875174a1b48aeb149a6bcdf1d2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f8db8719af3b16c47a80491ec274a3e2, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 1
+    escMax: 1.8
+  - nombre: Yuyo 19
+    partes:
+    - malla: {fileID: 2756194612545067147, guid: d95b1a875174a1b48aeb149a6bcdf1d2, type: 3}
+      materiales:
+      - {fileID: 2100000, guid: f8db8719af3b16c47a80491ec274a3e2, type: 2}
+      matriz:
+        e00: 100
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: -0.000011920929
+        e12: 100.000015
+        e13: 0
+        e20: 0
+        e21: -100.000015
+        e22: -0.000011920929
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    densidad: 0.03
+    verde: 1
+    seco: 0.5
+    escMin: 1
+    escMax: 1.8
+  distancia: 380
+  extra: 0.04
+  maxExtra: 1200
+  densidadPasto: 1

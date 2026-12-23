@@ -106,3 +106,17 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 604fbc4a94a2f44ba8529878bc4f94e0, type: 2}
   - nombre: agua_viva
     material: {fileID: 2100000, guid: 0faafcedeaf1240e9bd73dd98a9bf425, type: 2}
+  - nombre: adobe_crudo
+    material: {fileID: 2100000, guid: 0d089bdaae0661449b7c90303c321d0e, type: 2}
+  - nombre: tabla
+    material: {fileID: 2100000, guid: b77ddeb594234904b93e8e92e1afd413, type: 2}
+  - nombre: ladrillo_piso
+    material: {fileID: 2100000, guid: cd674399aa3c2b2448bfbb5ae0e33a6a, type: 2}
+  - nombre: fibra
+    material: {fileID: 2100000, guid: c0f0b4adb66a5c74b9dd9bdbcf956d5d, type: 2}
+  - nombre: lisa
+    material: {fileID: 2100000, guid: 321cfe65246461944b9593ef1acca35d, type: 2}
+  - nombre: cuero
+    material: {fileID: 2100000, guid: 5e83b77a40ea3d4448d3246d5619a697, type: 2}
+  - nombre: llama_viva
+    material: {fileID: 2100000, guid: 1e18c7bd62d326b4e83064c2d267c3f8, type: 2}

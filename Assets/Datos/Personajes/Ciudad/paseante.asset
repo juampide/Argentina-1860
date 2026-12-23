@@ -22,16 +22,56 @@ MonoBehaviour:
     peinado: 0
     barba: 1
     bigote: 0
+    expresion: 0
     ropa: {r: 0.18431373, g: 0.24705882, b: 0.4, a: 1}
     ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
     chaleco: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
     pantalon: {r: 0.5411765, g: 0.5176471, b: 0.47058824, a: 1}
     poncho: {r: 0.70980394, g: 0.22745098, b: 0.16470589, a: 1}
+    ponchoAlHombro: 0
     sombrero: 2
     colorSombrero: {r: 0.23137255, g: 0.18431373, b: 0.15294118, a: 1}
     baston: 0
     accesorio: 0
     escala: 1
+    contextura: 1
+    variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: 7beba272e5b7b0e47b63bef366e3d0e8, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 1
+    contextura: 0
+    panza: 0
+    ancho: 0.2
+    mandibula: 0
+    menton: 0.5
+    mejillas: 0
+    pomulos: 0
+    nariz: 0.5
+    narizAncha: 0
+    cejas: 0
+    ojos: 0
+    boca: 0
+    labios: 0
+    cambiarPiel: 1
+    piel: {r: 0.7254902, g: 0.5137255, b: 0.3764706, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.16470589, g: 0.10980392, b: 0.078431375, a: 1}
+    barba: 0
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.43137255, g: 0.2509804, b: 0.21176471, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.3529412, g: 0.32156864, b: 0.28235295, a: 1}
+    cambiarPanuelo: 1
+    panuelo: {r: 0.70980394, g: 0.67058825, b: 0.5882353, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 0
+    colorSombrero: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  conversacionCine: 0
   lineas:
   - "Dicen que el r\xEDo llegaba hasta ac\xE1 no hace mucho. F\xEDjese en la barranca: la ciudad se levant\xF3 sobre lo que el agua dej\xF3."
   - Y no vaya muy lejos hacia las afueras, que las calles se acaban pronto.

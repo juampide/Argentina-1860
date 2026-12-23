@@ -36,8 +36,41 @@ MonoBehaviour:
     escala: 1
     contextura: 1
     variante: 0
-  modeloBlender: {fileID: 919132149155446097, guid: 9ba46a21d5bea634aa3f9a58ed0ced04, type: 3}
-  escalaModelo: 1.02
+  modeloBlender: {fileID: 919132149155446097, guid: 1647a818e32e2b64a997b4ba525b5d74, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 1
+    contextura: 0.3
+    panza: 0
+    ancho: 0.4
+    mandibula: 0
+    menton: 0
+    mejillas: 0.6
+    pomulos: 0
+    nariz: -0.5
+    narizAncha: 0
+    cejas: 0
+    ojos: 0
+    boca: 0.4
+    labios: 0
+    cambiarPiel: 1
+    piel: {r: 0.8117647, g: 0.6117647, b: 0.4862745, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.22745098, g: 0.14117648, b: 0.08235294, a: 1}
+    barba: 0
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.7607843, g: 0.7137255, b: 0.61960787, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.43137255, g: 0.2901961, b: 0.22745098, a: 1}
+    cambiarPanuelo: 0
+    panuelo: {r: 0.47843137, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 0
+    colorSombrero: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
   conversacionCine: 0
   lineas:
   - Hay puchero y empanadas. Los viajeros pagan, los vecinos se anotan en la libreta, y los peones comen lo que sobra.

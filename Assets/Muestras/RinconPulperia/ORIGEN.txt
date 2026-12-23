@@ -1,0 +1,11 @@
+Rincón de muestra de la pulpería (prueba de arte, no se usa en el juego).
+
+Objetos y texturas de base: Poly Haven (https://polyhaven.com), licencia CC0, bajados el 23/12/2026.
+ Objetos: wine_barrel_01, wooden_crate_01, wooden_bucket_01, wooden_bucket_02, wooden_stool_02, painted_wooden_bench, wicker_basket_01,
+          planter_pot_clay, wooden_lantern_01, shrub_sorrel_01, weed_plant_02, painted_wooden_chair_02, wooden_table_02,
+          ceramic_vase_04, ceramic_pot, brass_pot_02, brass_pan_01, wooden_candlestick, wooden_bowl_02.
+ Texturas: medieval_red_brick, short_bricks_floor, dirt_floor, brown_mud_dry, worn_plaster_wall, weathered_brown_planks, dark_wooden_planks.
+Texturas mezcladas, letrero y modelos propios: Arte/blender/rincon (letrero.py, texturas.py, modelos.py, objetos.py).
+Árboles: cortezas de Poly Haven (bark_platanus, chinese_hackberry_bark, jolcham_oak_bark_01, bark_brown_02, bark_willow_02, tree_bark_03); hojas y formas propias (Arte/blender/arboles).
+Caballo: malla y pelajes propios (Arte/blender/animales) sobre el esqueleto y las animaciones del caballo de Quaternius (CC0).
+          Base de pelo, corderito y cuero: velour_velvet, curly_teddy_natural, brown_leather, de Poly Haven (CC0).

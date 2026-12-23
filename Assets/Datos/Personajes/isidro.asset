@@ -36,8 +36,41 @@ MonoBehaviour:
     escala: 1
     contextura: 1.1
     variante: 0
-  modeloBlender: {fileID: 919132149155446097, guid: 42292fc607596454db1eeb31e90b44a9, type: 3}
-  escalaModelo: 1.1
+  modeloBlender: {fileID: 919132149155446097, guid: b83fa3bededc3b749ba36d78c0faee86, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 0.96
+    contextura: 0.6
+    panza: 0.8
+    ancho: 0.7
+    mandibula: 0
+    menton: -0.3
+    mejillas: 0.8
+    pomulos: 0
+    nariz: 0
+    narizAncha: 0.5
+    cejas: 0
+    ojos: 0
+    boca: 0
+    labios: 0
+    cambiarPiel: 1
+    piel: {r: 0.8117647, g: 0.6039216, b: 0.47058824, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.2901961, g: 0.19607843, b: 0.1254902, a: 1}
+    barba: 3
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.6392157, g: 0.5921569, b: 0.49411765, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.27058825, g: 0.27450982, b: 0.30980393, a: 1}
+    cambiarPanuelo: 0
+    panuelo: {r: 0.47843137, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 0
+    colorSombrero: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
   conversacionCine: 0
   lineas:
   - Buenas, buenas. Tengo yerba, tabaco, telas, aguardiente y lo que se le ocurra al cliente. Y si no tiene plata, ya veremos.

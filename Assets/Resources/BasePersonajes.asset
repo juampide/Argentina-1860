@@ -1,0 +1,675 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fda1fec94fbfc724faf90f64281e5b69, type: 3}
+  m_Name: BasePersonajes
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.BasePersonajes
+  arquetipos:
+  - nombre: Gaucho
+    descripcion: "camisa, bombacha, faja y tirador, pa\xF1uelo, chambergo, barba corta"
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 7beba272e5b7b0e47b63bef366e3d0e8, type: 3}
+    materiales:
+    - Gaucho_barba_alfa
+    - Gaucho_barba_larga_alfa
+    - Gaucho_boton
+    - Gaucho_calzado
+    - Gaucho_cc_eye
+    - Gaucho_cc_nails
+    - Gaucho_cc_piel_arm
+    - Gaucho_cc_piel_head
+    - Gaucho_cc_teeth
+    - Gaucho_cc_tongue
+    - Gaucho_cinta
+    - Gaucho_cuero
+    - Gaucho_faja
+    - Gaucho_panuelo
+    - Gaucho_pelo_alfa
+    - Gaucho_plata
+    - Gaucho_ropaabajo
+    - Gaucho_ropamed
+    - Gaucho_sombrero
+    medias:
+    - {x: 0.020379208, y: 0.0110426545, z: 0.007537484}
+    - {x: 0.03441724, y: 0.019995647, z: 0.012648154}
+    - {x: 0.1559263, y: 0.12213893, z: 0.07421368}
+    - {x: 0.027141027, y: 0.011554897, z: 0.0054896176}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.26635665, y: 0.06841052, z: 0.031023562}
+    - {x: 0.24176079, y: 0.06674229, z: 0.031972628}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.012953818, y: 0.006196104, z: 0.0028384835}
+    - {x: 0.03987216, y: 0.0142819015, z: 0.0058867764}
+    - {x: 0.102025844, y: 0.009580401, z: 0.008327637}
+    - {x: 0.12704633, y: 0.008074112, z: 0.006855971}
+    - {x: 0.005212456, y: 0.0036869932, z: 0.0031699967}
+    - {x: 0.2964691, y: 0.2761302, z: 0.22773905}
+    - {x: 0.5088807, y: 0.46207458, z: 0.3613073}
+    - {x: 0.07818631, y: 0.16202764, z: 0.23840186}
+    - {x: 0.006210876, y: 0.0054494673, z: 0.0047657206}
+  - nombre: GauchoViejo
+    descripcion: como el gaucho, piel de viejo, barba larga canosa
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: d313bda0ba245d54f9617ee2fae1027b, type: 3}
+    materiales:
+    - GauchoViejo_barba_larga_alfa
+    - GauchoViejo_bigote_larga_alfa
+    - GauchoViejo_boton
+    - GauchoViejo_calzado
+    - GauchoViejo_cc_eye
+    - GauchoViejo_cc_nails
+    - GauchoViejo_cc_piel_arm
+    - GauchoViejo_cc_piel_head
+    - GauchoViejo_cc_teeth
+    - GauchoViejo_cc_tongue
+    - GauchoViejo_cinta
+    - GauchoViejo_cuero
+    - GauchoViejo_faja
+    - GauchoViejo_panuelo
+    - GauchoViejo_pelo_alfa
+    - GauchoViejo_plata
+    - GauchoViejo_ropaabajo
+    - GauchoViejo_ropamed
+    - GauchoViejo_sombrero
+    medias:
+    - {x: 0.40363804, y: 0.36672854, z: 0.31934416}
+    - {x: 0.14438796, y: 0.12996598, z: 0.11088394}
+    - {x: 0.1559263, y: 0.12213893, z: 0.07421368}
+    - {x: 0.016717028, y: 0.0091777155, z: 0.005532111}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.22883005, y: 0.05245394, z: 0.023439115}
+    - {x: 0.2163136, y: 0.06446528, z: 0.033877775}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.012953818, y: 0.006196104, z: 0.0028384835}
+    - {x: 0.03987216, y: 0.0142819015, z: 0.0058867764}
+    - {x: 0.023760479, y: 0.031288534, z: 0.023304215}
+    - {x: 0.021058386, y: 0.023663292, z: 0.038431566}
+    - {x: 0.12510231, y: 0.11236624, z: 0.09815303}
+    - {x: 0.2964691, y: 0.2761302, z: 0.22773905}
+    - {x: 0.06847784, y: 0.052860342, z: 0.040915016}
+    - {x: 0.2831436, y: 0.23840182, z: 0.16202797}
+    - {x: 0.030614367, y: 0.021688748, z: 0.014520755}
+  - nombre: Capataz
+    descripcion: "camisa de pu\xF1o largo con cinto, bombacha oscura, pelo entero y bigote"
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: b83fa3bededc3b749ba36d78c0faee86, type: 3}
+    materiales:
+    - Capataz_barba_alfa
+    - Capataz_boton
+    - Capataz_calzado
+    - Capataz_cc_eye
+    - Capataz_cc_nails
+    - Capataz_cc_piel_arm
+    - Capataz_cc_piel_body
+    - Capataz_cc_piel_head
+    - Capataz_cc_teeth
+    - Capataz_cc_tongue
+    - Capataz_cuero
+    - Capataz_pelo_alfa
+    - Capataz_plata
+    - Capataz_ropaabajo
+    - Capataz_ropamed
+    medias:
+    - {x: 0.025006391, y: 0.019576197, z: 0.01669389}
+    - {x: 0.1559263, y: 0.12213893, z: 0.07421368}
+    - {x: 0.04903273, y: 0.018881401, z: 0.008232313}
+    - {x: 0.24762698, y: 0.14424084, z: 0.1350809}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.43468586, y: 0.15417105, z: 0.09539181}
+    - {x: 0.5103244, y: 0.2006857, z: 0.11645629}
+    - {x: 0.37820956, y: 0.14579464, z: 0.0926146}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.027236843, y: 0.010543767, z: 0.004892872}
+    - {x: 0.016072104, y: 0.010947274, z: 0.008843981}
+    - {x: 0.12103765, y: 0.102631286, z: 0.076246314}
+    - {x: 0.040915124, y: 0.025186675, z: 0.015208457}
+    - {x: 0.33245727, y: 0.28743634, z: 0.19806571}
+  - nombre: Soldado
+    descripcion: casaca, correaje, kepi y bigote fino
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: a33ad69a3b4414b42a0346d87a1c89bb, type: 3}
+    materiales:
+    - Soldado_barba_alfa
+    - Soldado_bronce
+    - Soldado_calzado
+    - Soldado_cc_eye
+    - Soldado_cc_nails
+    - Soldado_cc_piel_arm
+    - Soldado_cc_piel_head
+    - Soldado_cc_teeth
+    - Soldado_cc_tongue
+    - Soldado_kepi
+    - Soldado_kepi_rojo
+    - Soldado_pelo_alfa
+    - Soldado_ropaabajo
+    - Soldado_ropamed
+    - Soldado_visera
+    medias:
+    - {x: 0.007533702, y: 0.0044980766, z: 0.0032659122}
+    - {x: 0.25137952, y: 0.13724779, z: 0.027618466}
+    - {x: 0.0064462777, y: 0.0053303386, z: 0.0046127215}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.608027, y: 0.3436449, z: 0.3167358}
+    - {x: 0.31498352, y: 0.09074638, z: 0.045555245}
+    - {x: 0.28859448, y: 0.08854946, z: 0.046157677}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.009483543, y: 0.014886827, z: 0.041121226}
+    - {x: 0.12834601, y: 0.0057887826, z: 0.00515792}
+    - {x: 0.007093409, y: 0.0042694113, z: 0.0035903524}
+    - {x: 0.14702845, y: 0.16513091, z: 0.17144324}
+    - {x: 0.040915895, y: 0.025187388, z: 0.030713025}
+    - {x: 0.0038844391, y: 0.0035407564, z: 0.0029939257}
+  - nombre: Amber
+    descripcion: "corpi\xF1o con blusa y pollera a cuadros"
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: 6ba01aa22c7543f48821237e11ca4be6, type: 3}
+    materiales:
+    - Amber_calzado
+    - Amber_cc_eye_l
+    - Amber_cc_eye_r
+    - Amber_cc_female_brow_base_transparency_alfa
+    - Amber_cc_female_brow_transparency_alfa
+    - Amber_cc_hair_transparency_0_alfa
+    - Amber_cc_hair_transparency_1_alfa
+    - Amber_cc_hair_transparency_alfa
+    - Amber_cc_lower_teeth
+    - Amber_cc_nails
+    - Amber_cc_piel_arm
+    - Amber_cc_piel_head
+    - Amber_cc_piel_leg
+    - Amber_cc_scalp_transparency_alfa
+    - Amber_cc_tongue
+    - Amber_cc_upper_teeth
+    - Amber_ropaabajo
+    - Amber_ropamed
+    medias:
+    - {x: 0.03705995, y: 0.014397461, z: 0.0062544146}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.11698375, y: 0.06901387, z: 0.039284218}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005415, y: 0.17134166, z: 0.11496542}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.45763186, y: 0.26325262, z: 0.21677129}
+    - {x: 0.37128332, y: 0.1523075, z: 0.08584317}
+    - {x: 0.3472827, y: 0.13974999, z: 0.07659456}
+    - {x: 0.28714672, y: 0.12376584, z: 0.06133175}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.045185924, y: 0.052860383, z: 0.063010566}
+    - {x: 0.22461243, y: 0.17135951, z: 0.10548411}
+  - nombre: AmberPantalon
+    descripcion: "corpi\xF1o con blusa y pantal\xF3n"
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: d406239cd3c02194db344a33a7a33249, type: 3}
+    materiales:
+    - AmberPantalon_calzado
+    - AmberPantalon_cc_eye_l
+    - AmberPantalon_cc_eye_r
+    - AmberPantalon_cc_female_brow_base_transparency_alfa
+    - AmberPantalon_cc_female_brow_transparency_alfa
+    - AmberPantalon_cc_hair_transparency_0_alfa
+    - AmberPantalon_cc_hair_transparency_1_alfa
+    - AmberPantalon_cc_hair_transparency_alfa
+    - AmberPantalon_cc_lower_teeth
+    - AmberPantalon_cc_nails
+    - AmberPantalon_cc_piel_arm
+    - AmberPantalon_cc_piel_head
+    - AmberPantalon_cc_piel_leg
+    - AmberPantalon_cc_scalp_transparency_alfa
+    - AmberPantalon_cc_tongue
+    - AmberPantalon_cc_upper_teeth
+    - AmberPantalon_ropaabajo
+    - AmberPantalon_ropamed
+    medias:
+    - {x: 0.04903273, y: 0.018881401, z: 0.008232313}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.11698375, y: 0.06901387, z: 0.039284218}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005415, y: 0.17134166, z: 0.11496542}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.45763186, y: 0.26325262, z: 0.21677129}
+    - {x: 0.3025376, y: 0.11426173, z: 0.059798907}
+    - {x: 0.279233, y: 0.101399556, z: 0.05142102}
+    - {x: 0.23624599, y: 0.090588905, z: 0.040768724}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.03071431, y: 0.021218054, z: 0.015208988}
+    - {x: 0.2202999, y: 0.17193952, z: 0.108725734}
+  - nombre: AmberPobre
+    descripcion: camisa y pollera de trabajo
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: 1647a818e32e2b64a997b4ba525b5d74, type: 3}
+    materiales:
+    - AmberPobre_calzado
+    - AmberPobre_cc_eye_l
+    - AmberPobre_cc_eye_r
+    - AmberPobre_cc_female_brow_base_transparency_alfa
+    - AmberPobre_cc_female_brow_transparency_alfa
+    - AmberPobre_cc_hair_transparency_0_alfa
+    - AmberPobre_cc_hair_transparency_1_alfa
+    - AmberPobre_cc_hair_transparency_alfa
+    - AmberPobre_cc_lower_teeth
+    - AmberPobre_cc_nails
+    - AmberPobre_cc_piel_arm
+    - AmberPobre_cc_piel_head
+    - AmberPobre_cc_piel_leg
+    - AmberPobre_cc_scalp_transparency_alfa
+    - AmberPobre_cc_tongue
+    - AmberPobre_cc_upper_teeth
+    - AmberPobre_ropaabajo
+    - AmberPobre_ropaabajo2
+    - AmberPobre_ropamed
+    medias:
+    - {x: 0.03705995, y: 0.014397461, z: 0.0062544146}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.11698375, y: 0.06901387, z: 0.039284218}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005415, y: 0.17134166, z: 0.11496542}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.4604185, y: 0.2641144, z: 0.21758758}
+    - {x: 0.282169, y: 0.09918811, z: 0.050051097}
+    - {x: 0.2669555, y: 0.094057284, z: 0.045669153}
+    - {x: 0.22114676, y: 0.08546969, z: 0.03692327}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.010960087, y: 0.0152084995, z: 0.022173923}
+    - {x: 0.038204867, y: 0.049705964, z: 0.07421355}
+    - {x: 0.7304679, y: 0.6795145, z: 0.6171916}
+  - nombre: AmberVestido
+    descripcion: vestido largo de cuello alto
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: ef4401d6fb8c42941a1c7221ec66dc70, type: 3}
+    materiales:
+    - AmberVestido_calzado
+    - AmberVestido_cc_eye_l
+    - AmberVestido_cc_eye_r
+    - AmberVestido_cc_female_brow_base_transparency_alfa
+    - AmberVestido_cc_female_brow_transparency_alfa
+    - AmberVestido_cc_hair_transparency_0_alfa
+    - AmberVestido_cc_hair_transparency_1_alfa
+    - AmberVestido_cc_hair_transparency_alfa
+    - AmberVestido_cc_lower_teeth
+    - AmberVestido_cc_nails
+    - AmberVestido_cc_piel_arm
+    - AmberVestido_cc_piel_body
+    - AmberVestido_cc_piel_head
+    - AmberVestido_cc_piel_leg
+    - AmberVestido_cc_scalp_transparency_alfa
+    - AmberVestido_cc_tongue
+    - AmberVestido_cc_upper_teeth
+    - AmberVestido_ropamed
+    medias:
+    - {x: 0.0064462777, y: 0.0053303386, z: 0.0046127215}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.11698375, y: 0.06901387, z: 0.039284218}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005415, y: 0.17134166, z: 0.11496542}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.4617763, y: 0.26420176, z: 0.21836868}
+    - {x: 0.46098506, y: 0.20401862, z: 0.12386963}
+    - {x: 0.45786783, y: 0.20907843, z: 0.10697897}
+    - {x: 0.4213049, y: 0.17998292, z: 0.10432387}
+    - {x: 0.35397297, y: 0.17012496, z: 0.08943518}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.08437248, y: 0.05950966, z: 0.030715153}
+  - nombre: Gallego
+    descripcion: 'el protagonista: camisa arremangada, tirador, bombacha y botas'
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 0b7d9ce56ec8c7c4c9107b117191a77d, type: 3}
+    materiales:
+    - Gallego_barba_alfa
+    - Gallego_barba_larga_alfa
+    - Gallego_boton
+    - Gallego_calzado
+    - Gallego_cc_eye
+    - Gallego_cc_nails
+    - Gallego_cc_piel_arm
+    - Gallego_cc_piel_head
+    - Gallego_cc_teeth
+    - Gallego_cc_tongue
+    - Gallego_cuero
+    - Gallego_cuero2
+    - Gallego_panuelo
+    - Gallego_pelo_alfa
+    - Gallego_plata
+    - Gallego_ropaabajo
+    - Gallego_ropamed
+    medias:
+    - {x: 0.024273476, y: 0.011295482, z: 0.0059655863}
+    - {x: 0.05088153, y: 0.021752441, z: 0.011450902}
+    - {x: 0.1559263, y: 0.12213893, z: 0.07421368}
+    - {x: 0.03358785, y: 0.013391517, z: 0.006300176}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.3626342, y: 0.09826971, z: 0.048280463}
+    - {x: 0.30968606, y: 0.08942761, z: 0.045484368}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.051874027, y: 0.016189873, z: 0.0053880294}
+    - {x: 0.014453592, y: 0.0059874984, z: 0.0028928476}
+    - {x: 0.1406737, y: 0.0075618704, z: 0.005194224}
+    - {x: 0.014427303, y: 0.0069663743, z: 0.004027461}
+    - {x: 0.37352622, y: 0.3506045, z: 0.2870001}
+    - {x: 0.08437601, y: 0.05951199, z: 0.040915158}
+    - {x: 0.65140265, y: 0.5906159, z: 0.46208462}
+  - nombre: Senor
+    descripcion: "levita, chaleco, mo\xF1o y pantal\xF3n"
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 261a7d4724431d6489fbc0e8e236de62, type: 3}
+    materiales:
+    - Senor_barba_alfa
+    - Senor_boton
+    - Senor_bronce
+    - Senor_calzado
+    - Senor_camisa
+    - Senor_cc_eye
+    - Senor_cc_nails
+    - Senor_cc_piel_arm
+    - Senor_cc_piel_head
+    - Senor_cc_teeth
+    - Senor_cc_tongue
+    - Senor_faja
+    - Senor_nacar
+    - Senor_panuelo
+    - Senor_pelo_alfa
+    - Senor_ropaabajo
+    - Senor_ropamed
+    medias:
+    - {x: 0.060536977, y: 0.05203502, z: 0.044272993}
+    - {x: 0.009158257, y: 0.007749205, z: 0.00803943}
+    - {x: 0.2759632, y: 0.14747918, z: 0.028334936}
+    - {x: 0.0061436463, y: 0.0049467087, z: 0.004369871}
+    - {x: 0.56243837, y: 0.51094437, z: 0.4146167}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.41436344, y: 0.117025994, z: 0.05975884}
+    - {x: 0.38347065, y: 0.11920183, z: 0.06332983}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.4518972, y: 0.3833301, z: 0.2575555}
+    - {x: 0.3467043, y: 0.327778, z: 0.2746773}
+    - {x: 0.003715111, y: 0.0035614818, z: 0.0036882171}
+    - {x: 0.047052868, y: 0.039092332, z: 0.033171635}
+    - {x: 0.045364387, y: 0.04025529, z: 0.038222734}
+    - {x: 0.012463347, y: 0.012145481, z: 0.015628964}
+  - nombre: Oficial
+    descripcion: casaca de oficial con charreteras, bandolera y kepi
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 544785558d6518d428b182004acf454d, type: 3}
+    materiales:
+    - Oficial_barba_alfa
+    - Oficial_calzado
+    - Oficial_cc_eye
+    - Oficial_cc_nails
+    - Oficial_cc_piel_arm
+    - Oficial_cc_piel_head
+    - Oficial_cc_teeth
+    - Oficial_cc_tongue
+    - Oficial_correaje
+    - Oficial_cuero
+    - Oficial_kepi
+    - Oficial_kepi_rojo
+    - Oficial_oro
+    - Oficial_pelo_alfa
+    - Oficial_plata
+    - Oficial_ropaabajo
+    - Oficial_ropamed
+    - Oficial_visera
+    - Oficial_vivo
+    medias:
+    - {x: 0.018173087, y: 0.013243207, z: 0.011003807}
+    - {x: 0.0061436463, y: 0.0049467087, z: 0.004369871}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.34081224, y: 0.09470721, z: 0.04757304}
+    - {x: 0.3034941, y: 0.092061564, z: 0.048067685}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.25286353, y: 0.20771068, z: 0.1417554}
+    - {x: 0.005532486, y: 0.004419321, z: 0.0038151986}
+    - {x: 0.009422679, y: 0.014882796, z: 0.039482493}
+    - {x: 0.12834601, y: 0.0057887826, z: 0.00515792}
+    - {x: 0.31885964, y: 0.17346592, z: 0.029860767}
+    - {x: 0.013345595, y: 0.008582456, z: 0.006971482}
+    - {x: 0.12103765, y: 0.102631286, z: 0.076246314}
+    - {x: 0.09084244, y: 0.08865606, z: 0.09084244}
+    - {x: 0.012988206, y: 0.020624148, z: 0.06005099}
+    - {x: 0.0038844391, y: 0.0035407564, z: 0.0029939257}
+    - {x: 0.11959485, y: 0.0050232466, z: 0.0044997255}
+  - nombre: Trabajador
+    descripcion: "camisa, chaleco y pantal\xF3n de trabajo"
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 24a902a2cbb3fad4b96c196640fec857, type: 3}
+    materiales:
+    - Trabajador_barba_alfa
+    - Trabajador_boton
+    - Trabajador_calzado
+    - Trabajador_cc_eye
+    - Trabajador_cc_nails
+    - Trabajador_cc_piel_arm
+    - Trabajador_cc_piel_head
+    - Trabajador_cc_teeth
+    - Trabajador_cc_tongue
+    - Trabajador_faja
+    - Trabajador_hueso
+    - Trabajador_pelo_alfa
+    - Trabajador_ropaabajo
+    - Trabajador_ropamed
+    medias:
+    - {x: 0.01136418, y: 0.0066996017, z: 0.0050277477}
+    - {x: 0.1559263, y: 0.12213893, z: 0.07421368}
+    - {x: 0.05373935, y: 0.029953908, z: 0.013997679}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.2807877, y: 0.07230943, z: 0.032978743}
+    - {x: 0.2417008, y: 0.06674704, z: 0.032278918}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.056561396, y: 0.035195768, z: 0.021795344}
+    - {x: 0.109461494, y: 0.07618528, z: 0.040915146}
+    - {x: 0.008924275, y: 0.0053932746, z: 0.0041194907}
+    - {x: 0.078186765, y: 0.057805095, z: 0.038204223}
+    - {x: 0.41789374, y: 0.36131206, z: 0.2622472}
+  - nombre: Cura
+    descripcion: sotana con alzacuello
+    mujer: 0
+    modelo: {fileID: 919132149155446097, guid: 5c4955cf03c26c14790b51593d54da6b, type: 3}
+    materiales:
+    - Cura_calzado
+    - Cura_camisa
+    - Cura_cc_eye
+    - Cura_cc_nails
+    - Cura_cc_piel_arm
+    - Cura_cc_piel_head
+    - Cura_cc_teeth
+    - Cura_cc_tongue
+    - Cura_faja
+    - Cura_pelo_alfa
+    - Cura_ropamed
+    medias:
+    - {x: 0.004960771, y: 0.004338599, z: 0.003963036}
+    - {x: 0.6904871, y: 0.65561444, z: 0.5687499}
+    - {x: 0.24863775, y: 0.13714682, z: 0.123955436}
+    - {x: 0.60820675, y: 0.34379402, z: 0.316861}
+    - {x: 0.43264228, y: 0.12693271, z: 0.06868359}
+    - {x: 0.4070043, y: 0.13408193, z: 0.075182825}
+    - {x: 0.20466241, y: 0.10980396, z: 0.08242855}
+    - {x: 0.41931617, y: 0.14893927, z: 0.1271134}
+    - {x: 0.0038459518, y: 0.003688681, z: 0.0038443299}
+    - {x: 0.068376094, y: 0.06175664, z: 0.052783445}
+    - {x: 0.004825494, y: 0.0046713944, z: 0.004825494}
+  - nombre: Senora
+    descripcion: "vestido de miri\xF1aque con cuello de encaje"
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: 456fbbcf065a1d0498e9d1ba7a85443d, type: 3}
+    materiales:
+    - Senora_calzado
+    - Senora_cc_eye_l
+    - Senora_cc_eye_r
+    - Senora_cc_female_brow_base_transparency_alfa
+    - Senora_cc_female_brow_transparency_alfa
+    - Senora_cc_hair_transparency_0_alfa
+    - Senora_cc_hair_transparency_1_alfa
+    - Senora_cc_hair_transparency_alfa
+    - Senora_cc_lower_teeth
+    - Senora_cc_nails
+    - Senora_cc_piel_arm
+    - Senora_cc_piel_body
+    - Senora_cc_piel_head
+    - Senora_cc_scalp_transparency_alfa
+    - Senora_cc_tongue
+    - Senora_cc_upper_teeth
+    - Senora_encaje
+    - Senora_faja
+    - Senora_nacar
+    - Senora_oro
+    - Senora_ropaabajo
+    - Senora_ropamed
+    medias:
+    - {x: 0.004960771, y: 0.004338599, z: 0.003963036}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005567, y: 0.1713421, z: 0.114966065}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.4617763, y: 0.26420176, z: 0.21836868}
+    - {x: 0.44660106, y: 0.18954091, z: 0.11028865}
+    - {x: 0.45827225, y: 0.20000052, z: 0.097907245}
+    - {x: 0.41345486, y: 0.17140976, z: 0.095718965}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.7241046, y: 0.67090213, z: 0.5495728}
+    - {x: 0.021457681, y: 0.029567378, z: 0.021388473}
+    - {x: 0.58783084, y: 0.43629506, z: 0.3344475}
+    - {x: 0.37465864, y: 0.20696029, z: 0.041675568}
+    - {x: 0.107173346, y: 0.15305915, z: 0.10695528}
+    - {x: 0.10223847, y: 0.16514607, z: 0.10223847}
+  - nombre: SenoraVolados
+    descripcion: "vestido de miri\xF1aque con volados"
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: 7611c5e61b4fae14ab3b9d0391eafa7e, type: 3}
+    materiales:
+    - SenoraVolados_calzado
+    - SenoraVolados_cc_eye_l
+    - SenoraVolados_cc_eye_r
+    - SenoraVolados_cc_female_brow_base_transparency_alfa
+    - SenoraVolados_cc_female_brow_transparency_alfa
+    - SenoraVolados_cc_hair_transparency_0_alfa
+    - SenoraVolados_cc_hair_transparency_1_alfa
+    - SenoraVolados_cc_hair_transparency_alfa
+    - SenoraVolados_cc_lower_teeth
+    - SenoraVolados_cc_nails
+    - SenoraVolados_cc_piel_arm
+    - SenoraVolados_cc_piel_body
+    - SenoraVolados_cc_piel_head
+    - SenoraVolados_cc_scalp_transparency_alfa
+    - SenoraVolados_cc_tongue
+    - SenoraVolados_cc_upper_teeth
+    - SenoraVolados_encaje
+    - SenoraVolados_faja
+    - SenoraVolados_nacar
+    - SenoraVolados_oro
+    - SenoraVolados_ropaabajo
+    - SenoraVolados_ropamed
+    medias:
+    - {x: 0.004960771, y: 0.004338599, z: 0.003963036}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.17522874, y: 0.09603243, z: 0.064700715}
+    - {x: 0.31005567, y: 0.1713421, z: 0.114966065}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.4617763, y: 0.26420176, z: 0.21836868}
+    - {x: 0.5098496, y: 0.22996573, z: 0.13708335}
+    - {x: 0.5190447, y: 0.24043463, z: 0.120408945}
+    - {x: 0.45759162, y: 0.1933099, z: 0.10982323}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.7241046, y: 0.67090213, z: 0.5495728}
+    - {x: 0.08632936, y: 0.030625418, z: 0.042289756}
+    - {x: 0.58783084, y: 0.43629506, z: 0.3344475}
+    - {x: 0.37465864, y: 0.20696029, z: 0.041675568}
+    - {x: 0.5134543, y: 0.16178295, z: 0.23477323}
+    - {x: 0.5271032, y: 0.16827154, z: 0.2501526}
+  - nombre: Vendedora
+    descripcion: "blusa, pollera, delantal y pa\xF1uelo en la cabeza"
+    mujer: 1
+    modelo: {fileID: 919132149155446097, guid: ac5e6c28768044740a1a5397ed1b829f, type: 3}
+    materiales:
+    - Vendedora_calzado
+    - Vendedora_cc_eye_l
+    - Vendedora_cc_eye_r
+    - Vendedora_cc_female_brow_base_transparency_alfa
+    - Vendedora_cc_female_brow_transparency_alfa
+    - Vendedora_cc_hair_transparency_alfa
+    - Vendedora_cc_lower_teeth
+    - Vendedora_cc_nails
+    - Vendedora_cc_piel_arm
+    - Vendedora_cc_piel_head
+    - Vendedora_cc_piel_leg
+    - Vendedora_cc_scalp_transparency_alfa
+    - Vendedora_cc_tongue
+    - Vendedora_cc_upper_teeth
+    - Vendedora_faja
+    - Vendedora_panuelo
+    - Vendedora_ropaabajo
+    - Vendedora_ropaabajo2
+    - Vendedora_ropamed
+    medias:
+    - {x: 0.027141027, y: 0.011554897, z: 0.0054896176}
+    - {x: 0.5241223, y: 0.3115101, z: 0.2614329}
+    - {x: 0.5247159, y: 0.31185594, z: 0.2617357}
+    - {x: 1, y: 1, z: 1}
+    - {x: 1, y: 1, z: 1}
+    - {x: 0.29484874, y: 0.161613, z: 0.108551614}
+    - {x: 0.4763569, y: 0.27639583, z: 0.21006012}
+    - {x: 0.4604185, y: 0.2641144, z: 0.21758758}
+    - {x: 0.27272448, y: 0.095679246, z: 0.048289686}
+    - {x: 0.2534001, y: 0.087004885, z: 0.042089146}
+    - {x: 0.21308422, y: 0.08246143, z: 0.035642065}
+    - {x: 0.40681747, y: 0.3239541, z: 0.26583865}
+    - {x: 0.39279732, y: 0.1712163, z: 0.15699069}
+    - {x: 0.4571687, y: 0.26117775, z: 0.19852097}
+    - {x: 0.553722, y: 0.4864262, z: 0.3735437}
+    - {x: 0.16782457, y: 0.010100429, z: 0.007145713}
+    - {x: 0.010960087, y: 0.0152084995, z: 0.022173923}
+    - {x: 0.038204867, y: 0.049705964, z: 0.07421355}
+    - {x: 0.7304679, y: 0.6795145, z: 0.6171916}
