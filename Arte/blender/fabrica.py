@@ -101,7 +101,8 @@ def _civil(base, nuevo, humans, **cambios):
 # hombres de las fichas del mundo (Assets/Datos/Personajes)
 _civil("PeonPoncho", "Domador", dict(seed=31, anc=_T, tono=0.28, edad=0.52, pelo="Gaucho", barba="Full+Manubrio", color="canoso"))
 _civil("Levita1", "Estanciero", dict(seed=32, anc=_E, edad=0.48, pelo="Entradas", barba="BarbaCorta+Mustache", color="canoso"))
-_civil("Peon1", "Capataz", dict(seed=33, anc=_M, tono=0.34, edad=0.30, pelo="Peinado", barba="Manubrio", color="negro"))
+_civil("Peon1", "Capataz", dict(seed=33, anc=_M, tono=0.34, edad=0.30, pelo="Peinado", barba="Manubrio", color="negro"),
+       ropa_terceros="medieval_hombre", botas_altas=True)      # piloto de ropa de Marvelous (2026-12-22): camisa con cordones, bombacha corta y botas
 _civil("Levita1", "Pulpero", dict(seed=34, anc=_E, edad=0.34, pelo="Peinado", barba="Manubrio", color="castano"))
 _civil("Peon1", "Carretero", dict(seed=35, anc=_T, tono=0.26, edad=0.36, pelo="Corto", barba="Manubrio", color="castano_oscuro"))
 _civil("PeonPoncho", "Baqueano", dict(seed=36, anc=_M, tono=0.42, edad=0.50, pelo="Gaucho", barba="Full", color="canoso"))
@@ -153,6 +154,7 @@ CALZADO = {n: ("bota", _NEGRO) for n in ("SoldadoRaso1", "SoldadoRaso2", "Soldad
 CALZADO.update({n: ("botin", _MARRON) for n in ("Peon1", "PeonPoncho", "Capataz", "Carretero", "Domador", "Baqueano", "Peon2", "Peon3")})
 CALZADO.update({n: ("zapato", _NEGRO) for n in ("Levita1", "Estanciero", "Pulpero", "Viajero", "Cura")})
 CALZADO["Gallego"] = ("bota", _CUERO)
+CALZADO["Capataz"] = ("bota", _CUERO)      # con la bombacha corta de ropa_terceros: bota alta que tape la canilla
 
 
 def variar_cabeza(cuerpo, loc, ancho=1.0, mandibula=1.0, nariz=1.0, nariz_ancho=1.0, pomulos=0.0, frente=0.0):
@@ -225,6 +227,9 @@ def construir(nombre, p):
     previos = set(bpy.data.objects)
     if p.get("civil") == "desnudo":
         pass                    # solo el cuerpo (pruebas)
+    elif p.get("ropa_terceros"):      # prendas de Marvelous calzadas sobre el cuerpo (ropa_terceros.py) en vez de los tubos de civil.py
+        import ropa_terceros
+        ropa_terceros.vestir(cuerpo, p["ropa_terceros"], nombre)
     elif p.get("civil"):
         import civil
         civil.vestir_civil(cuerpo, loc, centro_cab, estilo=p["civil"], poncho=p.get("poncho", False), colores=p.get("colores_ropa"), sombrero=p.get("sombrero", False), botas_altas=p.get("botas_altas", False))
@@ -245,6 +250,10 @@ def construir(nombre, p):
         if info_hum and any(k in o.name for k in ("cuello", "panuelo", "corbata", "insignia")):
             o.location.z -= (0.012 if "panuelo" in o.name else p.get("cuello_dz", 0.03))      # los cuellos de la ropa se hicieron para la cabeza vieja (mentón más alto)
     bpy.context.view_layer.update()
+    if p.get("civil") and (p.get("simular") or "--simular" in sys.argv):      # tela que cae con su peso en vez de tubos (tela_sim.py)
+        import tela_sim
+        tela_sim.simular_civil(cuerpo, [o for o in set(bpy.data.objects) - previos], p["civil"])
+        bpy.context.view_layer.update()
 
     if "--exportar" in sys.argv:
         import exportar_unity

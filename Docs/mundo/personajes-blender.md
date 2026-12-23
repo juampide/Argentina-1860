@@ -12,6 +12,25 @@ Estado: **en prueba**. Decidido con Juan: los personajes armados con piezas simp
 - **Claude**: modela en Blender con scripts de Python (subdivisión, cuerpo con anatomía, ropa con pliegues, pelo en mechones, textura pintada) y renderiza vistas para aprobar antes de llevar a Unity.
 - **Federico**: lado Unity (importación FBX, esqueleto, animaciones, prefabs).
 
+## Base de personajes (23/12/2026) · así se arma cualquier personaje
+
+Ocho arquetipos (cuerpos de Character Creator ya vestidos, `Arte/blender/cc_base.py`): **Gaucho, GauchoViejo, Capataz, Soldado, Amber** (corpiño y pollera), **AmberPantalon, AmberPobre, AmberVestido**. Todos comparten esqueleto, animaciones y gestos de la cara. Lo que vuelve persona a un arquetipo está en la ficha, en **Rasgos sobre el arquetipo**: altura, contextura, panza, once controles de cara, color de piel y pelo, barba, sombrero, pañuelo y colores de la ropa.
+
+- **Personaje nuevo:** *Argentina 1860 → Personajes → Base → Personaje nuevo → (arquetipo)*. Crea la ficha con una cara al azar; después se le pone nombre y se retoca. En la ficha, los tres puntitos → *Sortear una cara nueva*.
+- **Retocar:** al mover un control, el personaje de la escena se rearma solo. No hace falta Blender.
+- **Hombres:** sombrero y barba se intercambian entre arquetipos (el pelo viaja con su sombrero, porque está cortado debajo de la copa).
+- **Gente sin nombre** (fogones): `ElencoAnonimos.Persona` arma hasta 8 personas por tipo sobre la misma base.
+- **Después de exportar de Blender:** correr *Base → 1 · Preparar el catálogo* (mide los colores de las texturas y deja las mallas legibles).
+- *Base → 2* pone los arquetipos en las fichas; no pisa las que ya tienen rasgos. *Volver al elenco anterior* repone los modelos de la fábrica vieja.
+
+Código: `RasgosModelo` (datos), `BasePersonajes` (catálogo en `Resources`), `VestirModelo` (prendas, colores, cara), `CaraBlender` (traduce los gestos del juego a las formas de Character Creator). La cara se modela moviendo el espacio alrededor de la cabeza: piel, barba y pelo van juntos.
+
+Con arquetipo nuevo: Anselmo Lucero, Ramón Peralta, Roque Quiñones, Hilario Acosta, Lorenzo, Santos Sosa, Juan Maidana, Jacinta Molina, Petrona Silva, Juana Benítez y, en la ciudad, el centinela, el paisano y Doña Remedios.
+
+Siguen con el modelo anterior porque falta la prenda en el modelado nuevo: Rufino y Vicente (levita), Carmen y Matilde (miriñaque), Obregón (uniforme de oficial) y El Gallego. También faltan poncho, sotana, arrugas para las mujeres mayores y accesorios en la mano (canasta, guitarra, barril), que hoy solo tienen los modelos armados por código.
+
+Rendimiento medido en la pulpería, sin límite de cuadros: 117 cuadros por segundo sin gente agregada y 57 con 22 personajes de la base juntos en pantalla. Para multitudes hace falta una versión liviana (las mujeres pasan los 125.000 triángulos, casi la mitad en el pelo).
+
 ## Piloto: Teniente Obregón (`obregon`)
 Según `Docs/guion/personajes.md` y `vestimenta.md`: jefe del fortín, militar, correcto y cansado; **saco corto, flaco**, estilo soldado/oficial de frontera, muy gastado.
 
@@ -66,3 +85,22 @@ Variables de entorno de `retarget_mixamo.py` (clips de Mixamo `walking.fbx` y `s
 - `ABRIR`/`ABRIR2` abren muslo/pantorrilla y `PIE_DENTRO` gira los pies hacia adelante: Mixamo camina con las piernas verticales y el cuerpo de la fábrica nace con ellas abiertas, y sin esto quedan rodillas juntas y pies hacia afuera.
 - Reposo: `ERGUIR=9` con `idle.fbx`; Hablar: `Talking.fbx` sin variables (la fuente `hablar.fbx` ya trae huesos de Obregón, no sirve para este script).
 - Error corregido (2026-12-02): `retarget_mixamo.py` calculaba cada hueso contra la pose VIEJA de su padre, y los primeros 3-4 cuadros de cada clip salían con la cabeza y los brazos girando 100-190°. Ahora actualiza la escena hueso a hueso (`SIN_ACTUALIZAR=1` vuelve al comportamiento viejo). Pendiente: regenerar con el arreglo los clips de esgrima (`Obregon_Esgrima*.fbx`), cuya fuente está en `D:/Unity/Descargas/mixamo/espada`.
+
+
+## Jinetes y caballo (23/12/2026)
+- **Caballo:** todo el juego usa el criollo con pelaje (`Assets/Resources/CaballoCriollo.asset`; receta en `Arte/blender/animales/caballo.py`). De lejos se ve la malla liviana de antes, con el mismo color.
+- **Silla:** `SillaMontar` mide el caballo y le cuelga del lomo los puntos de apoyo (asiento, estribos y riendas). Si el caballo no trae recado, lo arma a su medida.
+- **Postura:** `AnimPersonaje.Jinete` sienta al personaje en esos puntos midiendo sus piernas y brazos. Sirve para cualquier modelo con el esqueleto común, sin ajustes por personaje. Los jinetes del camino usan los arquetipos nuevos.
+- **Capataz (23/12/2026):** la camisa medieval se rompía en las mangas (al reducirla quedaban agujeros y pedazos sueltos). Ahora lleva camisa de puño largo, cinto con hebilla y bombacha hechos por nosotros (`prendas_propias.py`: `camisa`, `cinto`, `bombacha`). Se rehace con `cc_base.py -- propio Capataz` y después, en Unity, *Personajes → Base → 1 · Preparar el catálogo*.
+- **Pendiente:** la pollera, a caballo, se abre rígida hacia adelante.
+
+## Todo el elenco con el modelado nuevo (23/12/2026)
+- **16 arquetipos** en el catálogo. Los nuevos (Gallego, Senor, Oficial, Trabajador, Cura, Senora, SenoraVolados, Vendedora) salen de `Arte/blender/prendas_ciudad.py`.
+- Todas las fichas con nombre tienen arquetipo. Los anónimos (paseantes, tropa, jinetes, toldería) lo eligen en `ElencoAnonimos.Persona`.
+- **Lo que llevan en la mano** (fusil, lanza, canasta, cajón, barril, farol): `EnMano`.
+- **Pendiente:** los hombres comparten la cara de base; falta el quillango (la toldería usa ropa provisoria); versión liviana de las mujeres; la pollera a caballo.
+
+## Pesos y poses extremas (23/12/2026)
+`Arte/blender/afinar_pesos.py` corre solo antes de cada exportación (lo llama `cc_base.exportar`): cuellos y pañuelos no siguen a la cabeza, los botones y hebillas se mueven enteros y ningún vértice sigue a más de 4 huesos. Se midió con las poses extremas del skill `blender-character-rigging` (en nuestro esqueleto R es +X, al revés de lo que ese skill supone).
+- Rehechos con esto: Gaucho, GauchoViejo, Gallego, Cura, Senor, Oficial, Trabajador, Capataz y Soldado. **Faltan las mujeres.**
+- Pendiente: el esqueleto no tiene huesos de torsión (antebrazo y brazo); codos y hombros de la ropa se estiran hasta 2,8 veces en poses extremas; polleras, sotana y levita se abren al levantar mucho la rodilla.

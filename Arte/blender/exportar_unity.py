@@ -24,7 +24,8 @@ def _oculta(c):
     return c.z < PIEL_OCULTA_Z and not (0.62 < c.z < 0.93 and abs(c.x) > 0.21)
 
 GRUPOS = [
-    ("pantorrilla", "manos"),      # tubo de piel entre el borde del pantalón corto y la boca de la bota (calzado.py)
+    ("ropamed", "ropamed"),        # ropa de terceros (ropa_terceros.py): un solo material con la textura del paquete
+    ("pantorrilla", "manos"),     # tubo de piel entre el borde del pantalón corto y la boca de la bota (calzado.py)
     ("zapato_der", "calzado"), ("zapato_izq", "calzado"),      # calzado de MakeHuman (calzado.py), con su textura
     # cabeza hecha con Humans (cabeza_humans.py): piel de la cara, ojos, pelo, barba y cejas con sus texturas horneadas
     ("hum_cabeza", "hcabeza"), ("hum_ojos", "hojos"), ("hum_cabello", "hcabello"), ("hum_barba", "hbarba"), ("hum_cejas", "hcejas"),
