@@ -49,12 +49,13 @@ namespace Argentina1860
                     var p = a + dir * s;
                     float h = alto * (0.82f + 0.3f * Hs(k));
                     float r = 0.09f + 0.05f * Hs(k + 0.3);
-                    string mat = Hs(k + 0.6) < 0.55f ? "madera" : Hs(k + 0.8) < 0.5f ? "#9a8a72" : "#7d6c55";
+                    string mat = Hs(k + 0.6) < 0.4f ? "madera" : Hs(k + 0.8) < 0.5f ? "#8a7050" : "#6e5a40";
                     var inclina = new Vector3((Hs(k + 1.1) - 0.5f) * 0.07f, 0, (Hs(k + 1.3) - 0.5f) * 0.07f);
                     float y = Alt(p) + (foso ? 0.75f : 0) - 0.2f;
                     var pos3 = new Vector3(p.x, y, -p.y);
-                    n.PiezaM(Geo.Cilindro(r, r * 1.08f, h, 5), mat, Matrix4x4.TRS(pos3 + new Vector3(0, h / 2, 0), Conv.Q3(inclina), Vector3.one));
-                    n.PiezaM(Geo.Cono(r, 0.32f + 0.15f * Hs(k + 2), 5), mat, Matrix4x4.TRS(pos3 + new Vector3(0, h + 0.15f, 0), Conv.Q3(inclina), Vector3.one));
+                    var q = Conv.Q3(inclina); var tope = pos3 + q * new Vector3(0, h, 0);
+                    n.Pieza(Obra.Palo(pos3, tope, r * 1.12f, r, k, 6), mat, Vector3.zero);
+                    n.Pieza(Obra.Palo(tope, tope + q * new Vector3(0, 0.3f + 0.15f * Hs(k + 2), 0), r, 0.015f, k + 5, 6, 0), "#a88a62", Vector3.zero);   // punta hachada, madera más clara
                 }
                 // travesaño atado por dentro, a media altura
                 var c = (a + b) / 2;
@@ -63,7 +64,7 @@ namespace Argentina1860
                 foreach (var f in new[] { 0.45f, 0.8f })
                 {
                     var cc = c + adentro;
-                    n.PiezaM(Geo.Caja(0.1f, 0.12f, L), "#6a5640", Matrix4x4.TRS(new Vector3(cc.x, Alt(cc) + alto * f + (foso ? 0.55f : 0), -cc.y), Conv.Q3(new Vector3(0, ang, 0)), Vector3.one));
+                    n.PiezaM(Obra.Palo(new Vector3(0, 0, -L / 2), new Vector3(0, 0, L / 2), 0.075f, 0.06f, i * 5 + (int)(f * 10)), "madera", Matrix4x4.TRS(new Vector3(cc.x, Alt(cc) + alto * f + (foso ? 0.55f : 0), -cc.y), Conv.Q3(new Vector3(0, ang, 0)), Vector3.one));
                 }
                 if (i == porton) Porton(n, a + dir * medio, dir, Alt(a + dir * medio) + (foso ? 0.6f : 0));
                 // colisión por tramo (dos tramos si hay portón)
@@ -84,17 +85,17 @@ namespace Argentina1860
             foreach (var s in new[] { -1f, 1f })
             {
                 var p = c + dir * s * (ANCHO_PORTON / 2 + 0.1f);
-                n.Pieza(Geo.Cilindro(0.17f, 0.2f, h, 6), "#6a5640", new Vector3(p.x, y + h / 2 - 0.2f, -p.y));
+                n.Pieza(Obra.Palo(new Vector3(p.x, y - 0.3f, -p.y), new Vector3(p.x, y + h - 0.2f, -p.y), 0.21f, 0.17f, (int)s + 3, 9), "madera", Vector3.zero);
             }
             float ang = Mathf.Atan2(dir.x, -dir.y);
-            n.PiezaM(Geo.Caja(ANCHO_PORTON + 0.9f, 0.22f, 0.22f), "#6a5640", Matrix4x4.TRS(new Vector3(c.x, y + h - 0.35f, -c.y), Conv.Q3(new Vector3(0, ang - Mathf.PI / 2, 0)), Vector3.one));
+            n.PiezaM(Obra.Palo(new Vector3(-ANCHO_PORTON / 2 - 0.5f, 0, 0), new Vector3(ANCHO_PORTON / 2 + 0.5f, 0, 0), 0.14f, 0.12f, 17), "madera", Matrix4x4.TRS(new Vector3(c.x, y + h - 0.35f, -c.y), Conv.Q3(new Vector3(0, ang - Mathf.PI / 2, 0)), Vector3.one));
             // una hoja de la tranquera, abierta hacia adentro
             var adentro = new Vector2(dir.y, -dir.x);
             var bisagra = c - dir * (ANCHO_PORTON / 2);
             var hoja = bisagra + adentro * 0.8f;
             float angH = Mathf.Atan2(adentro.x, -adentro.y);
             for (int i = 0; i < 4; i++)
-                n.PiezaM(Geo.Caja(0.08f, 0.1f, 1.6f), "#7d6c55", Matrix4x4.TRS(new Vector3(hoja.x, y + 0.3f + i * 0.45f, -hoja.y), Conv.Q3(new Vector3(0, angH, 0)), Vector3.one));
+                n.PiezaM(Obra.Tabla(0.06f, 0.16f, 1.6f, i), "tabla", Matrix4x4.TRS(new Vector3(hoja.x, y + 0.3f + i * 0.45f, -hoja.y), Conv.Q3(new Vector3(0, angH, 0)), Vector3.one));
         }
 
         /// Terraplén donde están clavados los palos, zanja ancha y bordo de afuera, todo como franjas de tierra.

@@ -32,7 +32,12 @@ namespace Argentina1860
             Nodo MkPared(float nx, float nz, float px, float pz, (float pw, float ph, float pl, float qx, float qy, float qz)[] piezas, (float len, float qx, bool horiz)[] vara)
             {
                 var grp = g.Hijo("pared", v(px, 0, pz));
-                foreach (var q in piezas) grp.Pieza(Geo.Caja(q.pw, q.ph, q.pl, 3), "adobe", v(q.qx, q.qy, q.qz));
+                int k = 0;
+                foreach (var q in piezas)
+                {
+                    bool aLoLargo = q.pw >= q.pl;
+                    grp.Pieza(Obra.Muro(aLoLargo ? q.pw : q.pl, q.ph, aLoLargo ? q.pl : q.pw, 50 + k++ + (int)(px * 3 + pz * 5), null, 0.025f), "adobe", v(q.qx, q.qy - q.ph / 2, q.qz), v(0, aLoLargo ? 0 : Mathf.PI / 2, 0));
+                }
                 foreach (var vr in vara)
                     foreach (var y in new[] { 0.75f, 1.65f })
                     {
@@ -47,8 +52,8 @@ namespace Argentina1860
             var frente = MkPared(0, 1, 0, l / 2 - T / 2,
                 new[] { (lado, h, T, -(PU / 2 + lado / 2), h / 2, 0f), (lado, h, T, PU / 2 + lado / 2, h / 2, 0f), (PU, h - 2.0f, T, 0f, 2.0f + (h - 2.0f) / 2, 0f) },
                 new[] { (lado, -(PU / 2 + lado / 2), true), (lado, PU / 2 + lado / 2, true) });
-            frente.Pieza(Geo.Caja(0.55f, 0.6f, 0.1f, 3), "oscuro", v(PU / 2 + lado * 0.5f, 1.5f, T / 2 + 0.03f));
-            frente.Pieza(Geo.Caja(0.6f, 0.64f, 0.06f, 1.5f), "madera", v(PU / 2 + lado * 0.5f, 1.5f, T / 2 + 0.07f));
+            Obra.Ventana(frente, 0.6f, 0.65f, v(PU / 2 + lado * 0.45f, 1.2f, T / 2 + 0.14f), 23);
+            Obra.Marco(frente, PU - 0.1f, 1.98f, v(0, 0, T / 2 - 0.05f), 29);
             MkPared(0, -1, 0, -(l / 2 - T / 2), new[] { (w, h, T, 0f, h / 2, 0f) }, new[] { (w, 0f, true) });
             MkPared(-1, 0, -(w / 2 - T / 2), 0, new[] { (T, h, l - 2 * T, 0f, h / 2, 0f) }, new[] { (l - 2 * T, 0f, false) });
             MkPared(1, 0, w / 2 - T / 2, 0, new[] { (T, h, l - 2 * T, 0f, h / 2, 0f) }, new[] { (l - 2 * T, 0f, false) });

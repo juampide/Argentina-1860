@@ -20,7 +20,7 @@ Shader "Argentina/ArbolViento"
     }
     SubShader
     {
-        Tags { "RenderType" = "TransparentCutout" "RenderPipeline" = "UniversalPipeline" "Queue" = "AlphaTest" }
+        Tags { "AlwaysRenderMotionVectors" = "true" "RenderType" = "TransparentCutout" "RenderPipeline" = "UniversalPipeline" "Queue" = "AlphaTest" }
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -37,13 +37,12 @@ Shader "Argentina/ArbolViento"
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 
         // posición en el mundo con el balanceo del viento (misma idea que Mundo.shader)
-        float3 Mecer(float3 pos)
+        float3 Mecer(float3 pos, float t)
         {
             float3 wp = TransformObjectToWorld(pos);
             if (_Mece <= 0.0 && _Hierba <= 0.0) return wp;
             float3 piv = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
             float h = max(0.0, wp.y - piv.y);
-            float t = _Time.y;
             float f = saturate(_Viento.z);
             float2 dv = dot(_Viento.xy, _Viento.xy) > 0.01 ? normalize(_Viento.xy) : float2(0.6, 0.8);
             float fase = dot(piv.xz, dv) * 0.06 - t * (0.8 + 1.8 * f);
@@ -71,6 +70,7 @@ Shader "Argentina/ArbolViento"
             wp += sin(t * 5.0 + pos.x * 4.1 + pos.z * 3.3 + piv.x) * 0.05 * _Tiembla * saturate(h / 3.0) * (0.3 + f);
             return wp;
         }
+        float3 Mecer(float3 pos) { return Mecer(pos, _TimeParameters.x); }
         ENDHLSL
 
         Pass
@@ -91,6 +91,7 @@ Shader "Argentina/ArbolViento"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
 
@@ -219,8 +220,100 @@ Shader "Argentina/ArbolViento"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/DEPTHONLY"
-        UsePass "Universal Render Pipeline/Lit/DEPTHNORMALS"
+        // velocidad: cuánto se movió con el viento desde el cuadro anterior (la usan el suavizado temporal y el desenfoque de movimiento)
+        Pass
+        {
+            Name "MotionVectors"
+            Tags { "LightMode" = "MotionVectors" }
+            ColorMask RG
+            ZWrite Off
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex VertM
+            #pragma fragment FragM
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+            struct AtrM { float4 posOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct VarM { float4 posCS : SV_POSITION; float4 ahora : TEXCOORD0; float4 antes : TEXCOORD1; float2 uv : TEXCOORD2; };
+            VarM VertM(AtrM i)
+            {
+                VarM o; UNITY_SETUP_INSTANCE_ID(i);
+                float3 a = Mecer(i.posOS.xyz, _TimeParameters.x);
+                o.posCS = TransformWorldToHClip(a);
+                o.ahora = mul(_NonJitteredViewProjMatrix, float4(a, 1));
+                o.antes = mul(_PrevViewProjMatrix, float4(Mecer(i.posOS.xyz, _LastTimeParameters.x), 1));
+                o.uv = i.uv;
+                return o;
+            }
+            float4 FragM(VarM i) : SV_Target
+            {
+                #ifdef _ALPHATEST_ON
+                    clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, TRANSFORM_TEX(i.uv, _BaseMap)).a * _BaseColor.a - _Cutoff);
+                #endif
+                return float4(CalcNdcMotionVectorFromCsPositions(i.ahora, i.antes), 0, 0);
+            }
+            ENDHLSL
+        }
+
+        // profundidad y normales propias: se mueven con el viento igual que lo que se ve, para que la oclusión y las sombras de contacto no bailen
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex VertD
+            #pragma fragment FragD
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            struct AtrD { float4 posOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct VarD { float4 posCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            VarD VertD(AtrD i) { VarD o; UNITY_SETUP_INSTANCE_ID(i); o.posCS = TransformWorldToHClip(Mecer(i.posOS.xyz)); o.uv = TRANSFORM_TEX(i.uv, _BaseMap); return o; }
+            half FragD(VarD i) : SV_Target
+            {
+                #ifdef _ALPHATEST_ON
+                    clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                return i.posCS.z;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex VertN
+            #pragma fragment FragN
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            struct AtrN { float4 posOS : POSITION; float3 nOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct VarN { float4 posCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
+            VarN VertN(AtrN i) { VarN o; UNITY_SETUP_INSTANCE_ID(i); o.posCS = TransformWorldToHClip(Mecer(i.posOS.xyz)); o.uv = TRANSFORM_TEX(i.uv, _BaseMap); o.n = TransformObjectToWorldNormal(i.nOS); return o; }
+            half4 FragN(VarN i, FRONT_FACE_TYPE cara : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                #ifdef _ALPHATEST_ON
+                    clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                float3 n = normalize(i.n) * IS_FRONT_VFACE(cara, 1.0, -1.0);
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n) * 0.5 + 0.5)), 0.0);
+                #else
+                    return half4(n, 0.0);
+                #endif
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

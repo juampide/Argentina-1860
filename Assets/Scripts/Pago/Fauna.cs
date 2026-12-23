@@ -275,6 +275,7 @@ namespace Argentina1860
                 var h = new Caballo { c = b, x = x, z = z, hx = x, hz = z, ang = rot, yaw = rot, tipo = tipo, zona = zona };
                 h.t = Rnd() * 6; h.fase = Rnd() * 20;
                 Ubicar(b.raiz, x, z, rot);
+                if (tipo == "atado") ModelosFauna.Ensillar(b, true);
                 caballos.Add(h);
                 return h;
             }
@@ -290,7 +291,7 @@ namespace Argentina1860
             var remuda = new[] { (q.x - 10, q.y - 40), (q.x - 3, q.y - 38), (q.x - 8, q.y - 44), (q.x - 1, q.y - 44) };
             for (int i = 0; i < remuda.Length; i++) Pon(remuda[i].Item1, remuda[i].Item2, 0.5f + i, i + 1, null, "corral", zRemuda);
             var atados = new[] { -2.7f, 0f, 2.7f };
-            for (int i = 0; i < atados.Length; i++) Pon(q.x - 4 + atados[i], q.y + 8, Mathf.PI, i + 3, true, "atado");   // atados al palenque de la posta
+            for (int i = 0; i < atados.Length; i++) Pon(q.x - 4 + atados[i], q.y + (ModelosFauna.CaballoNuevo != null ? 8.55f : 8), Mathf.PI, i + 3, true, "atado");   // atados al palenque de la posta
 
             // carretas de bueyes que recorren el camino real
             ruta = MapaPago.Suavizar(MapaPago.CAMINO, 40).ConvertAll(k => MapaPago.K(k));
@@ -543,7 +544,7 @@ namespace Argentina1860
         {
             public string tipo; public Transform g; public List<Item> items = new List<Item>();
             public float sx, sz, dx, dz, vel, t, largo, s, sg, lat, cx, cz;
-            public bool dijo; public Bicho c; public AnimPersonaje jinete;
+            public bool dijo; public Bicho c; public AnimPersonaje jinete; public ModeloPersonaje persona; public SillaMontar silla;
         }
 
         readonly List<Evento> evs = new List<Evento>();
@@ -573,13 +574,21 @@ namespace Argentina1860
             var e = new Evento { tipo = "ruta", g = GrupoEvento("jinete"), s = s0, sg = sg, vel = 9.5f };
             e.c = ModelosFauna.Caballo(e.g, Aleat(new[] { "#7a4a2a", "#2a2018", "#8a5a34", "#c9a779" }), Random.value < 0.5f);
             e.c.raiz.localScale = Vector3.one * 0.95f;
+            ModelosFauna.Ensillar(e.c);
             var montura = new GameObject("jinete").transform;
             montura.SetParent(e.c.raiz, false);
             montura.localPosition = Conv.P(0, 0.74f, 0);
             montura.localRotation = Quaternion.Euler(0, 180, 0);   // el modelo del personaje mira hacia +z; el caballo, hacia -z
             var asp = new Aspecto { estilo = Estilo.Poncho, poncho = Conv.Hex(Aleat(new[] { "#7a3a2a", "#3a4a6a", "#4a5a3a", "#8a6a3a" })), sombrero = Sombrero.Ala, colorSombrero = Conv.Hex("#3a2a20"), bigote = Bigote.Manubrio, pelo = Conv.Hex("#2a1c14"), piel = Conv.Hex("#c99a74") };
-            e.jinete = ConstructorPersonaje.Construir(montura, asp, null);
-            e.jinete.Montar();
+            var ficha = ElencoAnonimos.Persona(asp, new System.Random(Random.Range(0, 1 << 30)));
+            if (ficha != null)
+            {
+                montura.gameObject.SetActive(false);   // el modelo se arma al activarse, ya con la ficha
+                e.persona = montura.gameObject.AddComponent<ModeloPersonaje>(); e.persona.aspecto = asp; e.persona.ficha = ficha;
+                montura.gameObject.SetActive(true);
+                e.silla = SillaMontar.Poner(e.c);
+            }
+            else { e.jinete = ConstructorPersonaje.Construir(montura, asp, null); e.jinete.Montar(); }
             Caja(e.c.raiz, new Vector3(0, 1.1f, 0), new Vector3(0.9f, 2.2f, 2.4f), Quaternion.identity);   // no se lo atraviesa
             evs.Add(e);
             return true;
@@ -669,6 +678,12 @@ namespace Argentina1860
                 }
                 if (fin) { Destroy(e.g.gameObject); evs.RemoveAt(k); }
             }
+        }
+
+        /// Los jinetes del camino, sentados sobre el lomo ya animado.
+        void LateUpdate()
+        {
+            foreach (var e in evs) if (e.persona != null) e.persona.Anim?.Jinete(e.t * 10, 1.2f, 0.5f, e.t, e.silla);
         }
 
         // =====================================================================

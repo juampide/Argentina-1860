@@ -22,6 +22,10 @@ namespace Argentina1860
         [Tooltip("Escala del modelo propio: Obregón mide 1,69 m; los personajes de código, 1,74 m")]
         public float escalaModelo = 1.10f;
 
+        [Header("Rasgos sobre el arquetipo")]
+        [Tooltip("Si el modelo es un arquetipo de la base (Gaucho, GauchoViejo, Capataz, Soldado, Amber...), estos rasgos lo vuelven una persona distinta. Ver Docs/mundo/personajes-blender.md")]
+        public RasgosModelo rasgos = new RasgosModelo();
+
         [Header("Cámara")]
         [Tooltip("Las conversaciones con este personaje usan la cámara de cine (planos general, medio y corto). Si no está tildada, quedan con la cámara isométrica. Ver Docs/guion/cinematicas.md")]
         public bool conversacionCine;
@@ -33,5 +37,30 @@ namespace Argentina1860
         [TextArea(3, 8)] public string personalidad;
         [TextArea(3, 8)] public string sabe;
         [TextArea(3, 8)] public string noSabe;
+
+#if UNITY_EDITOR
+        [ContextMenu("Sortear una cara nueva")]
+        void Sortear()
+        {
+            UnityEditor.Undo.RecordObject(this, "Sortear cara");
+            rasgos.usar = true; rasgos.SortearCara(new System.Random());
+            UnityEditor.EditorUtility.SetDirty(this);
+            OnValidate();
+        }
+
+        // al tocar un valor de la ficha, los personajes de la escena abierta que la usan se rearman solos
+        void OnValidate()
+        {
+            if (modeloBlender == null) return;
+            UnityEditor.EditorApplication.delayCall -= Rearmar;
+            UnityEditor.EditorApplication.delayCall += Rearmar;
+        }
+
+        void Rearmar()
+        {
+            if (this == null || Application.isPlaying) return;
+            foreach (var m in FindObjectsByType<ModeloPersonaje>()) if (m.ficha == this && m.isActiveAndEnabled && m.Generado) m.Regenerar();
+        }
+#endif
     }
 }

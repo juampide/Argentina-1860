@@ -29,7 +29,10 @@ namespace Argentina1860
 
         static float Hash(double i) { double x = Math.Sin(i * 127.1 + 311.7) * 43758.5453; return (float)(x - Math.Floor(x)); }
 
-        void Start()
+        void Start() => Preparar();
+
+        /// Si al arrancar el plano todavía no está listo, Update vuelve a llamar: antes la ciudad quedaba sin árboles.
+        void Preparar()
         {
             if (material == null) { var sh = Shader.Find("Argentina/Instanciado"); if (sh != null) material = new Material(sh) { enableInstancing = true }; }
             if (ciudad == null) ciudad = Ciudad.Instancia;
@@ -84,21 +87,75 @@ namespace Argentina1860
             tronco.colors = col;
         }
 
+        // ---------- árboles modelados cerca del jugador ----------
+        [Tooltip("Hasta dónde se dibujan los árboles modelados; más lejos, la copa simple")]
+        public float detalle = 130;
+        class Modelo { public BosqueVariante v; public float alto; public Matrix4x4[] m = new Matrix4x4[LOTE]; public int n; }
+        Modelo[] modelos;
+
+        void CargarModelos()
+        {
+            var l = new List<Modelo>(); var b = ReferenciasMundo.Bosque;
+            if (b != null)
+                foreach (var v in b.variantes)
+                {
+                    // los de la plaza y los fondos de las casas: copa redonda, y algún sauce y ceibo de quinta
+                    if (v.especie != "tala" && v.especie != "coronillo" && v.especie != "ceibo") continue;
+                    float alto = 0; foreach (var p in v.partes) if (p.malla != null) alto = Mathf.Max(alto, p.malla.bounds.max.y * p.matriz.lossyScale.y);
+                    foreach (var p in v.partes) foreach (var mt in p.materiales) if (mt != null) mt.enableInstancing = true;
+                    if (alto > 1) l.Add(new Modelo { v = v, alto = alto });
+                }
+            modelos = l.ToArray();
+        }
+
+        void DibujarModelos(Vector3 centro)
+        {
+            foreach (var mo in modelos)
+            {
+                if (mo.n == 0) continue;
+                foreach (var p in mo.v.partes)
+                {
+                    if (p.malla == null) continue;
+                    for (int s = 0; s < p.malla.subMeshCount && s < p.materiales.Length; s++)
+                    {
+                        if (p.materiales[s] == null) continue;
+                        var rp = new RenderParams(p.materiales[s]) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Object, worldBounds = new Bounds(centro, Vector3.one * detalle * 2.4f) };
+                        Graphics.RenderMeshInstanced(rp, p.malla, s, mo.m, mo.n);
+                    }
+                }
+                mo.n = 0;
+            }
+        }
+
         void Update()
         {
-            if (pos == null || material == null || bCopa == null) return;   // bCopa se pierde si Unity recompila en Play
+            if (pos == null || bCopa == null || copa == null || tronco == null) Preparar();
+            if (pos == null || material == null || bCopa == null) return;
             var centro = jugador != null ? jugador.position : Vector3.zero;
             float a2 = alcance * alcance;
             var rp = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = new Bounds(centro, Vector3.one * alcance * 2.2f) };
+            if (modelos == null) CargarModelos();
+            float cerca2 = modelos.Length > 0 ? detalle * detalle : -1;
             int k = 0;
             for (int i = 0; i < pos.Length; i++)
             {
                 float dx = pos[i].x - centro.x, dz = pos[i].z - centro.z;
                 if (dx * dx + dz * dz > a2) continue;
+                if (dx * dx + dz * dz < cerca2)
+                {
+                    var mo = modelos[(int)(Hash(i + 21) * 0.999f * modelos.Length)];
+                    if (mo.n < LOTE)
+                    {
+                        float alto = 3.6f + mCopa[i].lossyScale.y * 1.1f, e = alto / mo.alto;
+                        mo.m[mo.n++] = Matrix4x4.TRS(pos[i], Conv.Yaw(Hash(i + 7) * 6.28f), new Vector3(e, e, e));
+                        continue;
+                    }
+                }
                 lc[k] = mCopa[i]; lt[k] = mTronco[i]; lcol[k] = colores[i];
                 if (++k == LOTE) { Dibujar(rp, k); k = 0; }
             }
             if (k > 0) Dibujar(rp, k);
+            DibujarModelos(centro);
         }
 
         void Dibujar(RenderParams rp, int n)

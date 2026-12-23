@@ -88,11 +88,11 @@ namespace Argentina1860
             for (int i = 0; i < 7; i++)
             {
                 float a = i * 0.9f;
-                n.Pieza(Geo.Ico(1, 0), "piedra", v(Mathf.Cos(a) * 0.55f, 0.1f, Mathf.Sin(a) * 0.55f), default, Vector3.one * 0.17f);
+                n.Pieza(Obra.Canto(0.17f, i * 3 + 1), "piedra", v(Mathf.Cos(a) * 0.55f, 0.07f, Mathf.Sin(a) * 0.55f));
             }
             n.Pieza(Geo.Cilindro(0.48f, 0.52f, 0.04f, 9), "#4a4540", v(0, 0.02f, 0));                      // cama de ceniza
             for (int i = 0; i < 4; i++)                                                                       // leña medio quemada
-                n.Pieza(Geo.Cilindro(0.05f, 0.05f, 0.9f, 5), i % 2 == 0 ? "madera" : "#2c211a", v(0, 0.12f, 0), v(1.45f, i * 0.8f, 0));
+                n.Pieza(Obra.Palo(v(0, -0.45f, 0), v(0, 0.45f, 0), 0.06f, 0.045f, i + 2, 7), i % 2 == 0 ? "madera" : "#2c211a", v(0, 0.12f, 0), v(1.45f, i * 0.8f, 0));
 
             // brasas: un puñado de piedritas que brillan
             var brasas = n.Hijo("brasas");
@@ -112,7 +112,7 @@ namespace Argentina1860
                 var p = i == 0 ? v(0, 0.1f, 0) : v(Mathf.Cos(a) * 0.14f, 0.1f, Mathf.Sin(a) * 0.14f);
                 nl[i] = n.Hijo("lengua" + i, p);
                 float h = i == 0 ? alto : alto * 0.62f, r = i == 0 ? 0.2f : 0.12f;
-                nl[i].Pieza(Geo.Cono(r, h, 5), "llama", v(0, h / 2, 0));
+                nl[i].Pieza(Lengua(r * 1.9f, h * 1.25f), "llama_viva", v(0, -0.04f, 0));
             }
 
             // troncos para sentarse, del lado contrario al de cocinar
@@ -120,7 +120,7 @@ namespace Argentina1860
             for (int k = 0; k < asientos; k++)
             {
                 float a = AnguloAsiento(k);
-                n.Pieza(Geo.Cilindro(0.17f, 0.18f, 0.75f, 6), "madera", v(Mathf.Cos(a) * (R_ASIENTO + 0.05f), 0.16f, Mathf.Sin(a) * (R_ASIENTO + 0.05f)), v(Mathf.PI / 2, -a, 0));
+                n.Pieza(Obra.Palo(v(0, -0.38f, 0), v(0, 0.38f, 0), 0.19f, 0.17f, k + 11, 11, 0.4f), "madera", v(Mathf.Cos(a) * (R_ASIENTO + 0.05f), 0.16f, Mathf.Sin(a) * (R_ASIENTO + 0.05f)), v(Mathf.PI / 2, -a, 0));
             }
 
             Nodo nCaldo = null, nCarne = null, nHueso = null;
@@ -287,6 +287,18 @@ namespace Argentina1860
             Animar(Time.time);
         }
 
+        /// Tres planos cruzados: el shader Argentina/Llama les dibuja el fuego.
+        static Geo Lengua(float r, float h)
+        {
+            var g = new Geo();
+            for (int k = 0; k < 3; k++)
+            {
+                float a = k * Mathf.PI / 3; var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * r;
+                g.QuadUV(-d, d, d + Vector3.up * h, -d + Vector3.up * h, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1));
+            }
+            return g;
+        }
+
         void Animar(float time)
         {
             mpb ??= new MaterialPropertyBlock();
@@ -308,7 +320,7 @@ namespace Argentina1860
                 L.localScale = Vector3.Scale(escLengua[i], new Vector3(ancho, alto, ancho));
                 var vaiven = new Vector3(Mathf.Sin(ti * 1.3f) * 0.08f, 0, Mathf.Cos(ti * 1.1f) * 0.08f);
                 var arriba = (Vector3.up + transform.InverseTransformDirection(inclina) + vaiven).normalized;
-                L.localRotation = Quaternion.FromToRotation(Vector3.up, arriba) * Quaternion.Euler(0, ti * 8, 0);
+                L.localRotation = Quaternion.FromToRotation(Vector3.up, arriba) * Quaternion.Euler(0, i * 37, 0);
                 // más amarilla cuando está fuerte, más roja cuando baja
                 mpb.Clear();
                 var em = Color.Lerp(new Color(1.0f, 0.12f, 0.0f), new Color(1.6f, 0.55f, 0.08f), Fuego) * (0.9f + 0.25f * Mathf.Sin(ti * 3.3f)) * (i == 0 ? 1.15f : 1);

@@ -21,8 +21,45 @@ namespace Argentina1860
         struct Cuadro { public float a, o, i, t0, t1; public int oracion; }
         struct Emocion { public string forma; public float fuerza; }
 
+        struct Destino { public SkinnedMeshRenderer malla; public int indice; public float peso; }
+
+        // Los modelos de Character Creator (la base de personajes) traen otras formas, más chicas: cada gesto del juego se arma sumando varias.
+        // "A/B": el nombre cambia según el modelo (hombre / mujer). "*": izquierda y derecha.
+        static readonly Dictionary<string, (string forma, float peso)[]> CC = new Dictionary<string, (string, float)[]>
+        {
+            ["Parpadeo"] = new[] { ("Eye_Blink_*", 1f) },
+            ["Hablar"] = new[] { ("Mouth_Open/Jaw_Open", 0.9f) },
+            ["Boca_O"] = new[] { ("V_Tight_O", 0.8f) },
+            ["Boca_I"] = new[] { ("V_Wide", 0.8f) },
+            ["Dura"] = new[] { ("Brow_Drop_*", 0.7f), ("Mouth_Frown_*", 0.25f) },
+            ["Enojado"] = new[] { ("Brow_Drop_*", 1f), ("Eye_Squint_*", 0.5f), ("Nose_Sneer_*", 0.35f), ("Mouth_Frown_*", 0.4f) },
+            ["Cansada"] = new[] { ("Eye_Blink_*", 0.28f), ("Brow_Raise_Inner_*", 0.25f), ("Mouth_Frown_*", 0.35f) },
+            ["Amable"] = new[] { ("Mouth_Smile_*", 0.45f), ("Cheek_Raise_*", 0.4f), ("Eye_Squint_*", 0.2f) },
+            ["Triste"] = new[] { ("Brow_Raise_Inner_*", 0.85f), ("Mouth_Frown_*", 0.55f), ("Eye_Blink_*", 0.15f) },
+            ["CejasArriba"] = new[] { ("Brow_Raise_Inner_*", 0.7f), ("Brow_Raise_Outer_*", 0.8f), ("Eye_Wide_*", 0.3f) },
+            ["Mueca"] = new[] { ("Mouth_Smile_R", 0.5f), ("Brow_Raise_Outer_L", 0.4f) },
+        };
+
+        static HashSet<string> usadas;
+        /// ¿El juego usa esta forma de la cara? Los modelos traen hasta 180 y se usan unas 25: el resto solo ocupa memoria en cada persona.
+        public static bool Usa(string forma)
+        {
+            if (usadas == null)
+            {
+                usadas = new HashSet<string>();
+                foreach (var l in CC.Values) foreach (var (f, _) in l) foreach (var lado in new[] { "L", "R" }) foreach (var op in f.Replace("*", lado).Split('/'))
+                {
+                    usadas.Add(op);
+                    if (op.EndsWith("_L") || op.EndsWith("_R")) usadas.Add(op.Substring(0, op.Length - 2) + (op.EndsWith("L") ? "_Left" : "_Right"));
+                }
+                usadas.Add("A23_Nose_Sneer_Left"); usadas.Add("A24_Nose_Sneer_Right");
+            }
+            return usadas.Contains(forma.Substring(forma.LastIndexOf('.') + 1));
+        }
+
         SkinnedMeshRenderer cara;
-        readonly Dictionary<string, int> formas = new Dictionary<string, int>();
+        readonly Dictionary<string, List<Destino>> formas = new Dictionary<string, List<Destino>>();
+        readonly Dictionary<(SkinnedMeshRenderer, int), float> suma = new Dictionary<(SkinnedMeshRenderer, int), float>();      // varios gestos pueden mover la misma forma
         readonly Dictionary<string, float> actuales = new Dictionary<string, float>();
         Expresion gestoBase = Expresion.Neutra;
 
@@ -41,19 +78,41 @@ namespace Argentina1860
             foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (r.sharedMesh == null || r.sharedMesh.blendShapeCount == 0) continue;
-                cara = r;
+                var propias = new Dictionary<string, int>();
                 for (int i = 0; i < r.sharedMesh.blendShapeCount; i++)
                 {
                     string n = r.sharedMesh.GetBlendShapeName(i);
                     int punto = n.LastIndexOf('.');
-                    formas[punto >= 0 ? n.Substring(punto + 1) : n] = i;
+                    propias[punto >= 0 ? n.Substring(punto + 1) : n] = i;
                 }
-                break;
+                if (propias.ContainsKey("Hablar"))
+                {
+                    if (cara != null) continue;
+                    cara = r;
+                    foreach (var kv in propias) if (kv.Key != "Basis") Agregar(kv.Key, r, kv.Value, 1f);
+                    break;
+                }
+                // Character Creator: piel, cejas y barba tienen cada una sus formas y se mueven juntas
+                foreach (var kv in CC)
+                    foreach (var (forma, peso) in kv.Value)
+                        foreach (var lado in forma.EndsWith("*") ? new[] { "L", "R" } : new[] { "" })
+                            foreach (var op in forma.Replace("*", lado).Split('/'))
+                                if (Hay(propias, op, out int k)) { Agregar(kv.Key, r, k, peso); cara = r; break; }
             }
             if (cara == null) return false;
             proxParpadeo = Time.time + Random.Range(1.5f, 4f);
             gestoBase = e;
             return true;
+        }
+
+        static bool Hay(Dictionary<string, int> d, string n, out int k)
+            => d.TryGetValue(n, out k) || (n.StartsWith("Nose_Sneer_") && d.TryGetValue(n.EndsWith("L") ? "A23_Nose_Sneer_Left" : "A24_Nose_Sneer_Right", out k))
+               || (n.EndsWith("_L") && d.TryGetValue(n.Substring(0, n.Length - 2) + "_Left", out k)) || (n.EndsWith("_R") && d.TryGetValue(n.Substring(0, n.Length - 2) + "_Right", out k));
+
+        void Agregar(string gesto, SkinnedMeshRenderer r, int indice, float peso)
+        {
+            if (!formas.TryGetValue(gesto, out var l)) formas[gesto] = l = new List<Destino>();
+            l.Add(new Destino { malla = r, indice = indice, peso = peso });
         }
 
         public void Poner(Expresion e) { gestoBase = e; }
@@ -211,17 +270,22 @@ namespace Argentina1860
             float parpadeo = pb >= 0f && pb <= 1f ? Mathf.Sin(pb * Mathf.PI) : 0f;
 
             // aplicar con suavizado (las formas de la boca más rápido; los gestos de cara, más lento)
+            suma.Clear();
             foreach (var kv in formas)
             {
                 string n = kv.Key;
-                if (n == "Basis") continue;
                 float meta = n == "Parpadeo" ? parpadeo : (objetivos.TryGetValue(n, out float m) ? m : 0f);
                 actuales.TryGetValue(n, out float actual);
                 float vel = n == "Parpadeo" ? 100f : (n == "Hablar" || n == "Boca_O" || n == "Boca_I") ? 14f : 5f;
                 actual = Mathf.MoveTowards(actual, meta, dt * vel);
                 actuales[n] = actual;
-                cara.SetBlendShapeWeight(kv.Value, Mathf.Clamp01(actual) * 100f);
+                foreach (var d in kv.Value)
+                {
+                    suma.TryGetValue((d.malla, d.indice), out float v);
+                    suma[(d.malla, d.indice)] = v + Mathf.Clamp01(actual) * d.peso;
+                }
             }
+            foreach (var kv in suma) kv.Key.Item1.SetBlendShapeWeight(kv.Key.Item2, Mathf.Clamp01(kv.Value) * 100f);
         }
 
         int BuscarCuadro(float u)

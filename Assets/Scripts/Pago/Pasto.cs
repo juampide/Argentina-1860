@@ -61,34 +61,45 @@ namespace Argentina1860
         void OnDestroy()
         {
             if (texPisada != null) Destroy(texPisada);
+            if (malla != null) Destroy(malla);
         }
 
-        /// Manojo de once hojas en cono, base oscura y punta clara.
+        /// Manojo de hojas finas que nacen juntas, se abren y se arquean hacia la punta. Base oscura y punta clara y seca.
         static Mesh CrearMalla()
         {
-            var mt = new MallaTres();
-            const int n = 11;
-            for (int i = 0; i < n; i++)
+            const int HOJAS = 24, TRAMOS = 3;
+            var vs = new List<Vector3>(); var ns = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
+            for (int i = 0; i < HOJAS; i++)
             {
-                float ang = i * 2.399f, r = 0.05f + 0.32f * Mathf.Sqrt((i + 0.5f) / n), h = 0.75f + 0.55f * MapaPago.Hs(i * 3.7 + 1), lean = 0.12f + 0.25f * MapaPago.Hs(i * 5.1 + 2);
-                mt.Agregar(Geo.Cono(0.075f, h, 3), "pasto", Matrix4x4.TRS(new Vector3(Mathf.Cos(ang) * r, h / 2, Mathf.Sin(ang) * r), Conv.Q3(new Vector3(Mathf.Sin(ang) * lean, MapaPago.Hs(i) * 3, -Mathf.Cos(ang) * lean)), Vector3.one));
+                float ang = i * 2.399f + MapaPago.Hs(i * 7.7 + 3) * 0.6f, r = 0.02f + 0.24f * Mathf.Sqrt((i + 0.5f) / HOJAS), largo = 0.65f + 0.7f * MapaPago.Hs(i * 3.7 + 1);
+                float abre = 0.1f + 0.5f * r / 0.26f * MapaPago.Hs(i * 5.1 + 2), arco = 0.15f + 0.55f * MapaPago.Hs(i * 2.3 + 8), ancho = 0.009f + 0.008f * MapaPago.Hs(i * 4.9 + 6);
+                var fuera = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)); float giro = ang + Mathf.PI / 2 + (MapaPago.Hs(i * 9.1) - 0.5f) * 2; var lado = new Vector3(Mathf.Cos(giro), 0, Mathf.Sin(giro));
+                float seca = MapaPago.Hs(i * 6.3 + 4); int ini = vs.Count;
+                var n = (Vector3.up * 1.4f + fuera * 0.7f).normalized;   // luz pareja, como si la mata fuera una sola masa
+                for (int k = 0; k <= TRAMOS; k++)
+                {
+                    float t = k / (float)TRAMOS, corre = largo * (abre * t + arco * t * t * t * 0.6f), alto = largo * (t - arco * 0.32f * t * t * t);
+                    var p = fuera * (r + corre) + Vector3.up * alto; float w = ancho * (k == TRAMOS ? 0 : 1 - 0.45f * t * t);
+                    float v = 0.32f + 0.72f * t; var col = new Color(v * (1 + 0.16f * seca * t), v, v * (0.95f - 0.25f * seca * t), 1);
+                    if (k == TRAMOS) { vs.Add(p); ns.Add(n); cs.Add(col); }
+                    else { vs.Add(p - lado * w); vs.Add(p + lado * w); ns.Add(n); ns.Add(n); cs.Add(col); cs.Add(col); }
+                    if (k > 0)
+                    {
+                        int q = ini + (k - 1) * 2;
+                        ts.Add(q); ts.Add(q + 1); ts.Add(q + 2);
+                        if (k < TRAMOS) { ts.Add(q + 1); ts.Add(q + 3); ts.Add(q + 2); }
+                    }
+                }
             }
-            var m = mt.Construir("mata de pasto", out _);
-            var vs = m.vertices;
-            var cs = new Color[vs.Length];
-            for (int i = 0; i < vs.Length; i++)
-            {
-                float t = Mathf.Clamp01(vs[i].y / 1.2f), v = 0.45f + 0.65f * t;
-                cs[i] = new Color(v, v, v * 0.95f, 1);
-            }
-            m.colors = cs;
+            var m = new Mesh { name = "mata de pasto", hideFlags = HideFlags.DontSave };
+            m.SetVertices(vs); m.SetNormals(ns); m.SetColors(cs); m.SetTriangles(ts, 0);
             m.bounds = new Bounds(Vector3.zero, Vector3.one * 4);
             return m;
         }
 
         static Vector4 ColorHSL(float h, float s, float l)
         {
-            var c = Conv.HSL(h, s, l).linear;   // three.js deja el color HSL en espacio lineal
+            var c = Conv.HSL(h, s * 0.8f, l * 0.92f).linear;   // three.js deja el color HSL en espacio lineal
             return new Vector4(c.r, c.g, c.b, 1);
         }
 
@@ -274,7 +285,7 @@ namespace Argentina1860
             var rp = new RenderParams(material)
             {
                 shadowCastingMode = ShadowCastingMode.Off,
-                receiveShadows = true,
+                receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Object,
                 worldBounds = new Bounds(p, new Vector3(200, 60, 200)),
             };
             for (int i = 0; i < lotesN.Count; i++)

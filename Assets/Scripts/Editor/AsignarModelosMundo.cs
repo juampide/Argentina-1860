@@ -43,7 +43,7 @@ namespace Argentina1860
         [InitializeOnLoadMethod]
         static void Automatico() => EditorApplication.delayCall += () => { if (!Application.isPlaying) Asignar(false); };
 
-        [MenuItem("Argentina 1860/Personajes/Asignar modelos de Blender a los hombres del mundo")]
+        [MenuItem("Argentina 1860/Personajes/Volver al elenco anterior (pisa los arquetipos)")]
         static void Menu() => Asignar(true);
 
         static void Asignar(bool forzar)

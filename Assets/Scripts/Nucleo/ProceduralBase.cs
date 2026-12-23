@@ -28,7 +28,7 @@ namespace Argentina1860
 
         protected virtual void Start()
         {
-            if (Application.isPlaying) Regenerar();
+            if (Application.isPlaying && !Generado) Regenerar();   // si alguien ya lo armó al crearlo, no se arma dos veces
         }
 
         protected virtual void OnDisable()
@@ -85,7 +85,8 @@ namespace Argentina1860
 
             var raiz = new GameObject(NOMBRE_GENERADO).transform;
             raiz.SetParent(transform, false);
-            Construir(raiz);
+            bool obra = Paleta.Obra; Paleta.Obra = !(this is ModeloPersonaje);
+            try { Construir(raiz); } finally { Paleta.Obra = obra; }
             foreach (var t in raiz.GetComponentsInChildren<Transform>(true))
             {
                 t.gameObject.hideFlags = FLAGS;

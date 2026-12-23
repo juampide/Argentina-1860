@@ -16,6 +16,8 @@ namespace Argentina1860
     public class BosqueViento : MonoBehaviour
     {
         public static bool Activo = true;
+        /// Árboles de muestra: si una escena los pone, se usan en vez de Resources/BosqueDatos.
+        public static BosqueDatos DatosMuestra;
         const float CELDA = 40f;
 
         class Trozo
@@ -58,7 +60,7 @@ namespace Argentina1860
             var t = Terrain.activeTerrain;
             if (t == null || t.terrainData == null) { Debug.Log("[Bosque] No hay terreno en esta escena: no se arma el bosque."); return; }
             if (t.terrainData.treeInstanceCount == 0) { Debug.Log("[Bosque] El terreno no tiene árboles: no se arma el bosque."); return; }
-            var datos = Resources.Load<BosqueDatos>("BosqueDatos");
+            var datos = ReferenciasMundo.Bosque;
             if (datos == null || datos.variantes == null || datos.variantes.Length == 0) { Debug.LogWarning("[Bosque] Faltan los datos (Resources/BosqueDatos): corré el menú 'Bosque: preparar los modelos'."); return; }
             var go = new GameObject("Bosque (se arma solo)");
             var b = go.AddComponent<BosqueViento>();
@@ -226,7 +228,7 @@ namespace Argentina1860
                 {
                     camera = cam,
                     shadowCastingMode = ShadowCastingMode.TwoSided,
-                    receiveShadows = true,
+                    receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Object,
                     worldBounds = mundo,
                     layer = 0,
                 };

@@ -21,7 +21,7 @@ namespace Argentina1860
         public Texture2D Base { get; private set; }
         readonly Color32[] px = new Color32[W * H];
         Texture2D flecha, punto;
-        GUIStyle sTxt, sTxtB;
+        [System.NonSerialized] GUIStyle sTxt, sTxtB;
 
         // ---------- pintor sobre el buffer (y hacia abajo, como un canvas) ----------
         void Mezclar(int x, int y, Color32 c, float a)

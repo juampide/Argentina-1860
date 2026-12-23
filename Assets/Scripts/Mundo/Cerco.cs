@@ -22,8 +22,6 @@ namespace Argentina1860
         {
             if (puntos == null || puntos.Count < 2) return;
             var n = new Nodo("cerco");
-            var poste = Geo.Cilindro(0.09f, 0.11f, 1, 5);
-            var riel = Geo.Caja(0.07f, 0.08f, 1);
             float y0 = transform.position.y;
             // en el espacio del prototipo z va al revés
             Vector2 P3(Vector2 u) => new Vector2(u.x, -u.y);
@@ -39,8 +37,10 @@ namespace Argentina1860
                 for (int k = 0; k <= np; k++)
                 {
                     var p = Vector2.Lerp(a, b, (float)k / np);
-                    var m = Matrix4x4.TRS(new Vector3(p.x, Alt(p.x, p.y), p.y), Quaternion.identity, new Vector3(1, alto, 1)) * Matrix4x4.Translate(new Vector3(0, 0.5f, 0));
-                    n.PiezaM(poste, "cerco", m);
+                    if (k == np && (cerrado || i < lados - 1)) continue;   // el poste de la esquina lo pone el lado que sigue
+                    int s = i * 97 + k * 13 + 7; float y = Alt(p.x, p.y);
+                    var pie = new Vector3(p.x, y - 0.25f, p.y); var tope = new Vector3(p.x + (Obra.R(s) - 0.5f) * 0.16f, y + alto * (0.94f + 0.22f * Obra.R(s + 1)), p.y + (Obra.R(s + 2) - 0.5f) * 0.16f);
+                    n.Pieza(Obra.Palo(pie, tope, 0.115f + 0.03f * Obra.R(s + 3), 0.08f + 0.02f * Obra.R(s + 4), s, 7), "cerco", Vector3.zero);
                 }
                 var tramos = i == hueco && L > 4.5f
                     ? new[] { (0f, (1 - 4 / L) / 2), ((1 + 4 / L) / 2, 1f) }
@@ -49,8 +49,19 @@ namespace Argentina1860
                 {
                     Vector2 pa = Vector2.Lerp(a, b, ta), pb = Vector2.Lerp(a, b, tb), mid = (pa + pb) / 2;
                     float Lt = L * (tb - ta), ym = Alt(mid.x, mid.y);
-                    foreach (var f in new[] { 0.45f, 0.85f })
-                        n.PiezaM(riel, "cerco", Matrix4x4.TRS(new Vector3(mid.x, ym + alto * f, mid.y), Conv.Q3(new Vector3(0, ang, 0)), new Vector3(1, 1, Lt)));
+                    // varas de poste a poste, cruzadas en las puntas y atadas con tiento
+                    int nv = Mathf.Max(1, Conv.RoundJS(Lt / paso)); var lat = new Vector2(pb.y - pa.y, pa.x - pb.x).normalized * 0.09f;
+                    for (int k = 0; k < nv; k++)
+                    {
+                        Vector2 v0 = Vector2.Lerp(pa, pb, (float)k / nv), v1 = Vector2.Lerp(pa, pb, (k + 1f) / nv), ex = (v1 - v0).normalized * 0.16f;
+                        float y0a = Alt(v0.x, v0.y), y1a = Alt(v1.x, v1.y);
+                        foreach (var f in new[] { 0.32f, 0.6f, 0.88f })
+                        {
+                            int s = i * 211 + k * 31 + (int)(f * 10) + (int)(ta * 50); var d = lat * (k % 2 == 0 ? 1 : -1);
+                            Vector2 q0 = v0 - ex + d, q1 = v1 + ex + d;
+                            n.Pieza(Obra.Palo(new Vector3(q0.x, y0a + alto * f + 0.07f * (Obra.R(s) - 0.5f), q0.y), new Vector3(q1.x, y1a + alto * f + 0.07f * (Obra.R(s + 1) - 0.5f), q1.y), 0.05f, 0.036f, s, 6), "cerco", Vector3.zero);
+                        }
+                    }
                     Colision(raiz, Conv.P(mid.x, ym + alto / 2, mid.y), new Vector3(0.5f, alto, Lt), Conv.Yaw(ang));
                 }
             }

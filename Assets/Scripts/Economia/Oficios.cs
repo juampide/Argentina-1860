@@ -85,7 +85,7 @@ namespace Argentina1860
 
         // pantalla
         string aviso; float avisoT;
-        GUIStyle sCaja, sTitulo, sTexto, sAyuda, sEtiqueta, sBoton, sCelda;
+        [System.NonSerialized] GUIStyle sCaja, sTitulo, sTexto, sAyuda, sEtiqueta, sBoton, sCelda;
         Texture2D papel, blanco;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

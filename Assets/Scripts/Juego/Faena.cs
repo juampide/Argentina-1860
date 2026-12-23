@@ -1145,7 +1145,7 @@ namespace Argentina1860
         }
 
         // ---------- pantalla ----------
-        GUIStyle sTitulo, sTexto, sHabla;
+        [System.NonSerialized] GUIStyle sTitulo, sTexto, sHabla;
 
         void OnGUI()
         {

@@ -52,7 +52,7 @@ namespace Argentina1860
         float fundido;            // 0 a 1: negro del paso a la mañana
         string rotulo;            // "La mañana siguiente", sobre el negro
         float avisoSantos;
-        GUIStyle sRotulo;
+        [System.NonSerialized] GUIStyle sRotulo;
         Texture2D negro;
 
         public static bool EnCurso { get; private set; }
@@ -67,9 +67,17 @@ namespace Argentina1860
         const string TEXTO_MANANA = "Amaneció. Anselmo reparte las tareas en los corrales de la estancia. Y el juez de paz, Don Rufino, va a querer verte por lo de tus papeles.";
         const string TEXTO_MANANA_RUFINO = "Don Rufino se quedó con tu título y tu pasaporte, «para hacer el reclamo». Mientras tanto, a trabajar: Anselmo reparte las tareas en los corrales de La Soledad.";
 
+        /// Preferencia de cada computadora (menú Argentina 1860 → Empezar sin la llegada): no toca la escena ni el juego final.
+        public const string CLAVE_SIN_INTRO = "Argentina1860.SinIntro";
+#if UNITY_EDITOR
+        static bool SinIntro => UnityEditor.EditorPrefs.GetBool(CLAVE_SIN_INTRO, false);
+#else
+        const bool SinIntro = false;
+#endif
+
         void Start()
         {
-            if (!jugar || !Application.isPlaying || yaJugada || primeraEscena != gameObject.scene.path) { enabled = false; return; }
+            if (!jugar || SinIntro || !Application.isPlaying || yaJugada || primeraEscena != gameObject.scene.path) { enabled = false; return; }
             yaJugada = true;
             juego = GetComponent<JuegoPago>();
             ambiente = FindAnyObjectByType<Ambiente>();
@@ -514,7 +522,12 @@ namespace Argentina1860
             santos.transform.position = Suelo(SANTOS_PORTON);
             santos.transform.rotation = Quaternion.LookRotation(jugador.transform.position - santos.transform.position, Vector3.up);
             var codos = santos.Modelo.Anim != null ? santos.Modelo.Anim.codos : null;
-            if (codos != null && codos.Count > 0 && farolSantos == null) farolSantos = Farol.Colgar(codos[0], soloDeNoche: false);
+            if (codos != null && codos.Count > 0 && farolSantos == null)
+            {
+                var apoyo = EnMano.Soporte(santos.Modelo.transform, "L");      // modelo con esqueleto: el farol cuelga derecho de la mano
+                farolSantos = Farol.Colgar(apoyo != null ? apoyo : codos[0], soloDeNoche: false);
+                if (apoyo != null) farolSantos.transform.localPosition = Vector3.zero;
+            }
         }
 
         void QuitarCarreta()

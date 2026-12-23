@@ -5,11 +5,11 @@ namespace Argentina1860
 {
     /// <summary>
     /// Ajustes del aspecto pictórico (posproceso que pinta con manchas, marca bordes con tinta, agrega grano y viñeta).
-    /// En juego, F4 lo prende y lo apaga para comparar; los valores se ajustan en el objeto "Estilo pintado" que se crea solo.
+    /// Viene apagado. En juego, F4 lo prende y lo apaga para comparar; los valores se ajustan en el objeto "Estilo pintado" que se crea solo.
     /// </summary>
     public class EstiloPintado : MonoBehaviour
     {
-        public static bool Activo = true;
+        public static bool Activo = false;   // apagado por dirección de arte (23/12/2026): borroneaba y dejaba un grano fijo en la pantalla
         public static float Radio = 1.5f, Intensidad = 0.85f, Tinta = 0.45f, Grano = 0.012f, Vineta = 0.3f;
 
         [Header("Se prende y apaga con F4")]

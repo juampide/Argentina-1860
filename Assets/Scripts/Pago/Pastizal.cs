@@ -58,7 +58,7 @@ namespace Argentina1860
             if (!Activo || FindFirstObjectByType<Pastizal>() != null) return;
             var t = Terrain.activeTerrain;
             if (t == null || t.terrainData == null) return;
-            var datos = Resources.Load<BosqueDatos>("BosqueDatos");
+            var datos = ReferenciasMundo.Bosque;
             if (datos == null || datos.pastos == null || datos.pastos.Length == 0) return;
             var go = new GameObject("Pastizal (se arma solo)");
             var p = go.AddComponent<Pastizal>();
@@ -125,7 +125,7 @@ namespace Argentina1860
         // construcciones (casas, cercos, etc.): alrededor de ellas no hay pasto, los poblados quedan limpios
         readonly List<Vector2> obras = new List<Vector2>();
         float proximaBusqueda;
-        const float LIBRE = 16f, FIN_LIBRE = 34f;
+        const float LIBRE = 7f, FIN_LIBRE = 20f;
 
         void BuscarObras()
         {
@@ -289,7 +289,7 @@ namespace Argentina1860
                 {
                     camera = cam,
                     shadowCastingMode = ShadowCastingMode.Off,    // el pasto no proyecta sombras: ahorra mucho y no se nota
-                    receiveShadows = true,
+                    receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Object,
                     worldBounds = mundo,
                     layer = 0,
                 };

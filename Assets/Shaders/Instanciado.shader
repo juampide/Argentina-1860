@@ -19,6 +19,7 @@ Shader "Argentina/Instanciado"
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -48,7 +49,7 @@ Shader "Argentina/Instanciado"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 float3 n = normalize(i.normalWS) * (frente ? 1 : -1);
-                Light luz = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                Light luz = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, half4(1, 1, 1, 1));
                 half3 c = i.color.rgb * (luz.color * saturate(dot(n, luz.direction)) * luz.shadowAttenuation + SampleSH(n));
                 return half4(MixFog(c, i.fog), 1);
             }

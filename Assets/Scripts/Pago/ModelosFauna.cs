@@ -390,8 +390,8 @@ namespace Argentina1860
             const string mad = "#8a5a34", lona = "#d9c58a";
             g.Pieza(Geo.Caja(2.0f, 0.18f, 4.8f), mad, v(0, 1.55f, 0));
             foreach (var sx in new[] { -1f, 1f }) g.Pieza(Geo.Caja(0.1f, 0.5f, 4.8f), mad, v(sx * 1.0f, 1.85f, 0));
-            // lona: medio cilindro acostado a lo largo del carro
-            g.PiezaM(Geo.CilindroArco(1.1f, 4.4f, 8, PI), lona, Matrix4x4.Translate(v(0, 1.64f, 0)) * Matrix4x4.Rotate(Conv.Q3(v(0, 0, PI / 2))) * Matrix4x4.Rotate(Conv.Q3(v(PI / 2, 0, 0))));
+            // lona: medio cilindro acostado a lo largo del carro, de doble cara para que no se vea hueca desde adentro o desde abajo
+            g.PiezaM(Geo.CilindroArco(1.1f, 4.4f, 8, PI).DobleCara(), lona, Matrix4x4.Translate(v(0, 1.64f, 0)) * Matrix4x4.Rotate(Conv.Q3(v(0, 0, PI / 2))) * Matrix4x4.Rotate(Conv.Q3(v(PI / 2, 0, 0))));
             foreach (var sx in new[] { -1f, 1f })
             {
                 var r = g.Hijo("rueda", v(sx * 1.2f, 1.25f, 0.2f));

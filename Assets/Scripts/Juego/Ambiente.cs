@@ -241,7 +241,8 @@ namespace Argentina1860
             var cieloGris = new Color(0.55f, 0.57f, 0.6f);
             var cielo = Color.Lerp(Color.Lerp(cieloNoche, cieloAtardecer, dia), cieloDia, dia * (1 - bajo));
             cielo = Color.Lerp(cielo, cieloGris * Mathf.Lerp(0.25f, 1, dia), cubierto * 0.8f);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            var rm = RenderMundo.Instancia;   // con el render nuevo, la luz de relleno sale del cielo (ActualizarCielo)
+            if (rm == null) RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = cielo * (1 + relampago * 2);
             RenderSettings.ambientEquatorColor = Color.Lerp(cielo, new Color(0.75f, 0.68f, 0.55f), 0.4f) * Mathf.Lerp(0.7f, 1, dia);
             RenderSettings.ambientGroundColor = new Color(0.35f, 0.3f, 0.22f) * Mathf.Lerp(0.5f, 1, dia);
@@ -291,6 +292,7 @@ namespace Argentina1860
             var cenit = Color.Lerp(Color.Lerp(cenitNoche, cenitAtardecer, dia), cenitDia, dia * (1 - bajo));
             cenit = Color.Lerp(cenit, cenitGris * Mathf.Lerp(0.15f, 1, dia), cubierto * 0.85f);
             var dirLuna = new Vector3(-haciaSol.x * 0.6f, 0.75f, -haciaSol.z * 0.6f + 0.3f).normalized;
+            if (RenderMundo.Instancia != null) RenderMundo.Instancia.LuzAmbiente(cenit, horizonte, sol != null ? sol.color : Color.white, haciaSol, dia, cubierto, 1.1f + relampago * 2 + LucesDeNoche * 1.6f);
             matCielo.SetVector("_CieloCenit", (Vector4)cenit.linear);
             matCielo.SetVector("_CieloHorizonte", (Vector4)horizonte.linear);
             matCielo.SetVector("_CieloSuelo", (Vector4)(horizonte * 0.8f).linear);
@@ -314,24 +316,25 @@ namespace Argentina1860
         {
             if (volumen == null)
             {
-                volumen = FindAnyObjectByType<UnityEngine.Rendering.Volume>();
+                foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>())   // el de la escena, no el del etalonaje
+                    if (v.isGlobal && v.GetComponent<EtalonajeCine.VolumenEtalonaje>() == null) { volumen = v; break; }
                 if (volumen == null) return;
                 var perfil = volumen.profile;   // en juego es una copia: no toca el asset
                 perfil.TryGet(out ajuste);
                 perfil.TryGet(out vineta);
-                if (ajuste != null) { exp0 = ajuste.postExposure.value; sat0 = ajuste.saturation.value; filtro0 = ajuste.colorFilter.value; }
+                if (ajuste != null) { exp0 = ajuste.postExposure.value; sat0 = ajuste.saturation.value * 0.45f; filtro0 = ajuste.colorFilter.value; }
             }
             float noche = LucesDeNoche, gris = Mathf.Clamp01(nubosidad * 1.2f - 0.2f + lluvia * 0.4f);
             float h = hora, atardecer = Mathf.Clamp01(1 - Mathf.Abs(h - 18.6f) / 1.3f) + Mathf.Clamp01(1 - Mathf.Abs(h - 6.0f) / 1.0f) * 0.6f;
             if (ajuste != null)
             {
-                ajuste.postExposure.value = exp0 + noche * 0.22f - gris * 0.1f;
+                ajuste.postExposure.value = exp0 + EtalonajeCine.EXPOSICION + noche * 0.22f - gris * 0.1f;
                 ajuste.saturation.value = Mathf.Lerp(sat0, -50, Mathf.Max(noche * 0.6f, gris * 0.5f));
                 var filtro = Color.Lerp(filtro0, new Color(1.06f, 0.92f, 0.82f), atardecer * (1 - gris) * 0.7f);
                 filtro = Color.Lerp(filtro, new Color(0.82f, 0.88f, 1.04f), noche * 0.8f);
                 ajuste.colorFilter.value = filtro;
             }
-            if (vineta != null) vineta.intensity.value = 0.28f + noche * 0.08f + lluvia * 0.06f;
+            if (vineta != null) vineta.intensity.value = 0.18f + noche * 0.08f + lluvia * 0.06f;
         }
 
         // ---------- nubes ----------

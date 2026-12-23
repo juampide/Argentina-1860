@@ -102,7 +102,7 @@ namespace Argentina1860
             return nombre;
         }
 
-        GUIStyle sTexto;
+        [System.NonSerialized] GUIStyle sTexto;
         void OnGUI()
         {
             if (sTexto == null) sTexto = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold };

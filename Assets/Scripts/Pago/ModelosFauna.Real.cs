@@ -9,6 +9,21 @@ namespace Argentina1860
     public static partial class ModelosFauna
     {
         public static bool UsarModelosReales = true;
+        /// Caballo criollo: reemplaza la malla del caballo de Quaternius (las animaciones son las mismas). Una escena puede poner otro.
+        public static CaballoDatos CaballoNuevo
+        {
+            get { if (caballoNuevo == null) caballoNuevo = Resources.Load<CaballoDatos>("CaballoCriollo"); return caballoNuevo; }
+            set { caballoNuevo = value; }
+        }
+        static CaballoDatos caballoNuevo;
+        /// Recado, cabezada y cabestro al palenque. Sin el caballo nuevo no hace nada.
+        public static bool Ensillar(Bicho b, bool atar = false)
+        {
+            if (CaballoNuevo == null || b == null || b.modelo == null) return false;
+            CaballoNuevo.Ensillar(b.modelo);
+            if (atar) Cabestro.Atar(b.modelo, CaballoNuevo.soga);
+            return true;
+        }
 
         static Bicho Real(string esp, Transform padre)
         {
@@ -21,7 +36,7 @@ namespace Argentina1860
             return null;
         }
 
-        static Bicho RealCaballo(Transform padre, string color) => UsarModelosReales ? ArmarReal("Faena/Horse", padre, "caballo", 1.65f, color) : null;
+        static Bicho RealCaballo(Transform padre, string color) => UsarModelosReales ? ArmarReal("Faena/Horse", padre, "caballo", CaballoNuevo != null ? 2.42f : 2.3f, color) : null;
 
         static Bicho ArmarReal(string recurso, Transform padre, string nombre, float alto, string tinte)
         {
@@ -33,9 +48,12 @@ namespace Argentina1860
             m.name = "modelo";
             foreach (var c in m.GetComponentsInChildren<Collider>()) Object.Destroy(c);
 
+            bool nuevo = nombre == "caballo" && CaballoNuevo != null;
+            if (nuevo) CaballoNuevo.Vestir(m, tinte);
+
             // materiales del mundo con los colores del modelo (el del caballo, teñido con el pelaje pedido)
             Color? tin = string.IsNullOrEmpty(tinte) ? (Color?)null : Conv.Hex(tinte);
-            foreach (var r in m.GetComponentsInChildren<Renderer>())
+            if (!nuevo) foreach (var r in m.GetComponentsInChildren<Renderer>())
             {
                 var ms = r.sharedMaterials; var nuevos = new Material[ms.Length];
                 for (int i = 0; i < ms.Length; i++)

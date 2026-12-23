@@ -16,7 +16,12 @@ namespace Argentina1860
 
         /// Si es true, las normales se suavizan entre caras vecinas con poca diferencia de ángulo (el resto queda con aristas duras).
         public bool suave;
+        /// Si es true, las UV ya vienen a escala y con la veta orientada: no se recalculan al armar la malla.
+        public bool uvFija;
         public Geo Suave() { suave = true; return this; }
+
+        /// Agrega cada triángulo dado vuelta, para que la pieza se vea de los dos lados (lonas y telas finas que se miran por dentro).
+        public Geo DobleCara() { int n = v.Count; for (int i = 0; i < n; i += 3) T(v[i], v[i + 2], v[i + 1], uv[i], uv[i + 2], uv[i + 1]); return this; }
 
         void T(Vector3 a, Vector3 b, Vector3 c) { T(a, b, c, Vector2.zero, Vector2.zero, Vector2.zero); }
 
@@ -215,6 +220,7 @@ namespace Argentina1860
         {
             var g = new Geo();
             var d = new Vector3(x, y, z);
+            g.suave = suave; g.uvFija = uvFija;
             for (int i = 0; i < v.Count; i++) { g.v.Add(v[i] + d); g.uv.Add(uv[i]); }
             return g;
         }

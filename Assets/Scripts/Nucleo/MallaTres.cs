@@ -27,13 +27,41 @@ namespace Argentina1860
                 lp = new List<Vector3>(); pos[mat] = lp; uvs[mat] = new List<Vector2>(); suaves[mat] = new List<bool>(); orden.Add(mat);
             }
             var lu = uvs[mat];
+            var us = g.uvFija ? g.uv : UvDeObra(g, Paleta.EsMadera(mat), m);
             for (int i = 0; i < g.v.Count; i++)
             {
                 lp.Add(m.MultiplyPoint3x4(g.v[i]));
-                lu.Add(g.uv[i]);
+                lu.Add(us[i]);
                 suaves[mat].Add(g.suave);
             }
         }
+
+        /// UV en metros para que ninguna pieza quede lisa o estirada: las que no traen UV se proyectan por caras, y en la madera
+        /// la veta corre siempre a lo largo de la pieza, arrancando en otro lugar de la textura para que no haya dos iguales.
+        static List<Vector2> UvDeObra(Geo g, bool madera, Matrix4x4 m)
+        {
+            int n = g.v.Count; bool falta = madera;
+            for (int i = 0; i + 2 < n && !falta; i += 3) falta = Degenerado(g, i);
+            if (!falta) return g.uv;
+            var e = new Vector3(m.GetColumn(0).magnitude, m.GetColumn(1).magnitude, m.GetColumn(2).magnitude);
+            Vector3 lo = Vector3.one * 1e9f, hi = -lo;
+            for (int i = 0; i < n; i++) { var p = Vector3.Scale(g.v[i], e); lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+            var t = hi - lo; int L = t.x >= t.y && t.x >= t.z ? 0 : t.y >= t.z ? 1 : 2;
+            float s = m.m03 * 7.31f + m.m13 * 3.7f + m.m23 * 5.13f; var o = madera ? new Vector2(Mathf.Repeat(s, 1), Mathf.Repeat(s * 1.7f, 1)) : Vector2.zero;
+            float k = 1 / (madera ? 1.1f : 1.6f);
+            var r = new List<Vector2>(n);
+            for (int i = 0; i + 2 < n; i += 3)
+            {
+                Vector3 a = Vector3.Scale(g.v[i], e), b = Vector3.Scale(g.v[i + 1], e), c = Vector3.Scale(g.v[i + 2], e), q = Vector3.Cross(b - a, c - a);
+                if (!madera && !Degenerado(g, i)) { r.Add(g.uv[i]); r.Add(g.uv[i + 1]); r.Add(g.uv[i + 2]); continue; }
+                float ax = Mathf.Abs(q.x), ay = Mathf.Abs(q.y), az = Mathf.Abs(q.z); int N = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2, V, U;
+                if (madera) { V = N == L ? (L + 1) % 3 : L; U = 3 - N - V; } else { V = N == 1 ? 2 : 1; U = N == 0 ? 2 : 0; }
+                r.Add(new Vector2(a[U], a[V]) * k + o); r.Add(new Vector2(b[U], b[V]) * k + o); r.Add(new Vector2(c[U], c[V]) * k + o);
+            }
+            return r;
+        }
+
+        static bool Degenerado(Geo g, int i) { Vector2 a = g.uv[i + 1] - g.uv[i], b = g.uv[i + 2] - g.uv[i]; return Mathf.Abs(a.x * b.y - a.y * b.x) < 1e-9f; }
 
         /// Promedia las normales de los vértices que coinciden en posición, solo entre caras suaves y con ángulo menor al límite.
         static void SuavizarNormales(List<Vector3> vs, List<Vector3> ns, int v0, List<bool> esSuave, List<float> area)

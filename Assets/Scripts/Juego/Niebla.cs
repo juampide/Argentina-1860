@@ -7,7 +7,8 @@ namespace Argentina1860
     /// <summary>
     /// Niebla de guerra del pago (como Age of Empires / Baldur's Gate): lo que nunca viste está negro; lo que ya recorriste queda
     /// apagado y oscuro (sin gente ni animales); lo que ves ahora, con su color. Se ve más lejos a caballo.
-    /// Mientras está prendida la cámara queda fija (sin zoom ni giro). F10 la prende o apaga (para pruebas).
+    /// Mientras está prendida la cámara queda fija (sin zoom ni giro). Arranca apagada (Juan, 23/12/2026); F10 la prende o apaga.
+    /// Para que vuelva a arrancar prendida: DE_ENTRADA = true.
     /// Lo explorado también se refleja en el minimapa y en el mapa grande.
     /// </summary>
     public class Niebla : MonoBehaviour
@@ -19,7 +20,8 @@ namespace Argentina1860
 
         // lo explorado (0 = nunca visto, 255 = explorado); queda de una escena a la otra, todavía no se guarda en disco
         static byte[] explorado;
-        static bool apagada;
+        const bool DE_ENTRADA = false;
+        static bool apagada = !DE_ENTRADA;
         static Niebla instancia;
         static Vector2 posJug; static float radio;
 
@@ -38,7 +40,7 @@ namespace Argentina1860
         public static float VisionForzada;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Olvidar() { VisionForzada = 0; explorado = null; apagada = false; instancia = null; radio = 0; }
+        static void Olvidar() { VisionForzada = 0; explorado = null; apagada = !DE_ENTRADA; instancia = null; radio = 0; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Arrancar()

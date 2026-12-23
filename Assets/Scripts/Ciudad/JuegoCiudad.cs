@@ -37,7 +37,7 @@ namespace Argentina1860
         Material matHaz;
         Texture2D mapa;
         const float MAPA_R = 1600, MAPA_ESC = 0.5f;   // el minimapa cubre ±1,6 km alrededor de la plaza
-        GUIStyle sCaja, sTitulo, sTexto, sEtiqueta, sAyuda;
+        [System.NonSerialized] GUIStyle sCaja, sTitulo, sTexto, sEtiqueta, sAyuda;
 
         static readonly (string t, string x)[] OBJETIVOS =
         {
@@ -53,6 +53,12 @@ namespace Argentina1860
             if (ciudad == null) ciudad = FindAnyObjectByType<Ciudad>();
             while (ciudad == null || !ciudad.Generado || ciudad.Campo == null) yield return null;
             campo = ciudad.Campo;
+            if (FindAnyObjectByType<Ambiente>() == null)
+            {
+                // el mismo cielo, luz y aire que en el pago; la hora queda quieta a media mañana hasta que la ciudad tenga vida nocturna
+                var am = new GameObject("Ambiente (se arma solo)").AddComponent<Ambiente>();
+                am.hora = 10; am.detenerHora = true; am.climaAutomatico = false; am.declinacion = 12;
+            }
             ControlJugador.AguaEn = campo.EnAgua;
             npcs = FindObjectsByType<NPC>();
             foreach (var n in npcs) Ubicar(n.transform);
@@ -142,7 +148,7 @@ namespace Argentina1860
         }
 
         // ---------- transeúntes: gente de fondo que camina por la plaza y las calles cercanas ----------
-        class Transeunte { public Transform g; public AnimPersonaje anim; public float x, z, hx, hz, tx, tz, espera, fase; }
+        class Transeunte { public Renderer[] ve; public bool visible = true; public Transform g; public AnimPersonaje anim; public float x, z, hx, hz, tx, tz, espera, fase; }
         readonly List<Transeunte> trans = new List<Transeunte>();
         static float Hz(double i) { double x = Math.Sin(i * 127.1 + 311.7) * 43758.5453; return (float)(x - Math.Floor(x)); }
 
@@ -185,9 +191,18 @@ namespace Argentina1860
                 var go = new GameObject("transeúnte " + i);
                 go.transform.SetParent(raiz, false);
                 go.transform.position = new Vector3(x, campo.Altura(x, z), -z);
-                var frente = go.transform;
-                var anim = ConstructorPersonaje.Construir(frente, a, null);
-                trans.Add(new Transeunte { g = go.transform, anim = anim, x = x, z = z, hx = x, hz = z, tx = x, tz = z, espera = Hz(i) * 4, fase = Hz(i + 5) * 6 });
+                AnimPersonaje anim = null;
+                var ficha = ElencoAnonimos.Persona(a, new System.Random(i * 97 + 5));
+                if (ficha != null)
+                {
+                    go.SetActive(false);
+                    var m = go.AddComponent<ModeloPersonaje>(); m.aspecto = a; m.ficha = ficha;
+                    go.SetActive(true);
+                    if (!m.Generado) m.Regenerar();
+                    anim = m.Anim;
+                }
+                if (anim == null) anim = ConstructorPersonaje.Construir(go.transform, a, null);
+                trans.Add(new Transeunte { ve = go.GetComponentsInChildren<Renderer>(), g = go.transform, anim = anim, x = x, z = z, hx = x, hz = z, tx = x, tz = z, espera = Hz(i) * 4, fase = Hz(i + 5) * 6 });
             }
         }
 
@@ -205,7 +220,7 @@ namespace Argentina1860
             {
                 float d = Vector2.Distance(new Vector2(t.x, t.z), p);
                 bool cerca = d < 140;
-                if (t.g.gameObject.activeSelf != cerca) t.g.gameObject.SetActive(cerca);
+                if (t.visible != cerca) { t.visible = cerca; foreach (var r in t.ve) if (r != null) r.enabled = cerca; }   // se esconde sin apagarlo: apagado, el modelo suelta sus mallas
                 if (!cerca) continue;
                 if (t.espera > 0) { t.espera -= dt; t.anim.Animar(t.fase += dt * 0.6f, 0); continue; }
                 float dx = t.tx - t.x, dz = t.tz - t.z, l = Mathf.Sqrt(dx * dx + dz * dz);
@@ -366,9 +381,7 @@ namespace Argentina1860
         void Estilos()
         {
             if (sCaja != null) return;
-            var papel = new Texture2D(1, 1);
-            papel.SetPixel(0, 0, new Color(0.945f, 0.902f, 0.804f, 0.94f));
-            papel.Apply();
+            var papel = Ui.Papel;   // la compartida: una textura propia sin marcar se la llevaba la limpieza de memoria y el cuadro quedaba sin fondo
             var tinta = new Color(0.165f, 0.133f, 0.106f);
             sCaja = new GUIStyle(GUI.skin.box) { padding = new RectOffset(14, 14, 10, 12) };
             sCaja.normal.background = papel; sCaja.border = Ui.Borde;

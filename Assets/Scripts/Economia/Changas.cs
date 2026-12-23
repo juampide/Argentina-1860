@@ -449,7 +449,7 @@ namespace Argentina1860
         }
 
         // ---------- pantalla ----------
-        GUIStyle sCaja, sTitulo, sTexto, sAyuda, sBoton;
+        [System.NonSerialized] GUIStyle sCaja, sTitulo, sTexto, sAyuda, sBoton;
         Texture2D papel;
 
         void Estilos()

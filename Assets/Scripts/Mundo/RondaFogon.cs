@@ -173,7 +173,8 @@ namespace Argentina1860
                 c.go.SetActive(false);        // el modelo se arma al activarse: primero se le da la ficha con el modelo nuevo (más abajo se activa)
                 c.modelo = c.go.AddComponent<ModeloPersonaje>();
                 c.modelo.aspecto = c.aspecto;
-                var fichaNueva = ElencoAnonimos.Para(c.aspecto.estilo, rnd);
+                var fichaNueva = ElencoAnonimos.Persona(c.aspecto, rnd);
+                if (fichaNueva == null) fichaNueva = ElencoAnonimos.Para(c.aspecto.estilo, rnd);
                 if (fichaNueva != null) c.modelo.ficha = fichaNueva;
                 var cap = c.go.AddComponent<CapsuleCollider>();
                 cap.center = new Vector3(0, 0.9f, 0); cap.radius = 0.35f; cap.height = 1.8f;

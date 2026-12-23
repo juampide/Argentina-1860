@@ -14,7 +14,7 @@ namespace Argentina1860
         [Min(1)] public float plataforma = 2.2f;
 
         static Vector3 v(float x, float y, float z) => new Vector3(x, y, z);
-        const string PALO = "#8a7558", TIENTO = "#5a4632";
+        const string PALO = "madera", TIENTO = "#5a4632";
 
         protected override void Construir(Transform raiz)
         {
@@ -38,11 +38,23 @@ namespace Argentina1860
                 }
             }
 
+            // ataduras de tiento crudo donde se cruzan los palos
+            for (int i = 0; i < 4; i++)
+                foreach (var c in new[] { 0.05f, 0.45f, 0.85f })
+                {
+                    var p = Vector3.Lerp(pies[i], topes[i], c);
+                    for (int k = 0; k < 3; k++) n.Pieza(Geo.Toro(0.15f, 0.018f, 5, 10), "#b9a27a", p + v(0, (k - 1) * 0.045f, 0), v(Mathf.PI / 2 + (k - 1) * 0.12f, 0, 0));
+                }
+            // techito de paja para el sol
+            var som = n.Hijo("sombra", v(0, h + 2.45f, 0));
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) }) n.Pieza(Obra.Palo(v(sx * t, h + 0.9f, sz * t), v(sx * t * 0.92f, h + 2.5f, sz * t * 0.92f), 0.06f, 0.05f, (int)(sx * 3 + sz) + 9, 6), PALO, Vector3.zero);
+            Obra.TechoPaja(som, plataforma, plataforma, 0.75f, 13, 0.4f);
+
             // plataforma de tablas y baranda
             var pl = Vector3.Lerp(pies[0], topes[0], h / (h + 1.1f));
             float lado = Mathf.Abs(pl.x) * 2 + 0.5f;
             for (int k = 0; k < 7; k++)
-                n.Pieza(Geo.Caja(lado, 0.06f, lado / 7 - 0.03f), "madera", v(0, h, -lado / 2 + (k + 0.5f) * lado / 7), v(0, 0, (k % 2 - 0.5f) * 0.03f));
+                n.Pieza(Obra.Tabla(lado, 0.06f, lado / 7 - 0.03f, k), "tabla", v(0, h, -lado / 2 + (k + 0.5f) * lado / 7), v(0, 0, (k % 2 - 0.5f) * 0.03f));
             for (int i = 0; i < 4; i++)
             {
                 int j = (i + 1) % 4;
@@ -74,7 +86,7 @@ namespace Argentina1860
             var d = b - a;
             float L = d.magnitude;
             if (L < 0.01f) return;
-            n.PiezaM(Geo.Cilindro(r * 0.85f, r, L, 5), mat, Matrix4x4.TRS((a + b) / 2, Quaternion.FromToRotation(Vector3.up, d / L), Vector3.one));
+            n.Pieza(Obra.Palo(a, b, r, r * 0.82f, Mathf.Abs((int)(a.x * 37 + a.y * 11 + b.z * 23)), r > 0.1f ? 9 : 6), mat, Vector3.zero);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace Argentina1860
         bool ver;
         float acum, promedio, peor, peorVentana;
         int cuadros;
-        GUIStyle estilo;
+        [System.NonSerialized] GUIStyle estilo;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Instalar()

@@ -69,8 +69,12 @@ namespace Argentina1860
             float lg = Mathf.Max(w, l), an = Mathf.Min(w, l);
             var tm = g.Hijo("techo", v(0, h, 0));
             if (w > l) tm.rot = v(0, Mathf.PI / 2, 0);
-            tm.Pieza(Geo.Techo(an, lg, rise, 0.55f), mTecho, Vector3.zero);
-            if (mTecho == "paja") tm.Pieza(Geo.Caja(0.16f, 0.16f, lg + 1.9f, 1.5f), "madera", v(0, rise + 0.03f, 0));
+            if (mTecho == "paja")
+            {
+                Obra.TechoPaja(tm, an, lg, rise, 41);
+                foreach (var sz in new[] { -1f, 1f }) tm.Pieza(Obra.Mojinete(an - 0.1f, rise + 0.1f, 0.3f), "adobe", v(0, -0.02f, sz * (lg / 2 - 0.2f)));
+            }
+            else Obra.TechoTeja(tm, an, lg, rise, 41, 0.5f, mTecho);
             return tm;
         }
     }

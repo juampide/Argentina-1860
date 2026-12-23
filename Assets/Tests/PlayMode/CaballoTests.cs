@@ -42,6 +42,26 @@ namespace Argentina1860.Tests
             listo(jug, c);
         }
 
+        /// Sentado en el recado, con los pies en los estribos y las rodillas dobladas (ni parado ni colgando).
+        [UnityTest]
+        public IEnumerator ElJinete_VaSentado()
+        {
+            ControlJugador jug = null; CaballoMontable c = null;
+            yield return Montado((j, cab) => { jug = j; c = cab; });
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsNotNull(c.Silla, "el caballo no tiene los puntos de la silla");
+            var h = new System.Collections.Generic.Dictionary<string, Transform>();
+            foreach (var t in jug.Personaje.GetComponentsInChildren<Transform>()) h[t.name] = t;
+            Assert.Less(Vector3.Distance(h["Hips"].position, c.Silla.asiento.position), 0.35f, "la cadera no está en el recado");
+            foreach (var l in new[] { "R", "L" })
+            {
+                float d = Mathf.Min(Vector3.Distance(h["Toes_" + l].position, c.Silla.estribos[0].position), Vector3.Distance(h["Toes_" + l].position, c.Silla.estribos[1].position));
+                Assert.Less(d, 0.15f, "el pie " + l + " no está en el estribo");
+                float rodilla = Vector3.Angle(h["UpperLeg_" + l].position - h["LowerLeg_" + l].position, h["Foot_" + l].position - h["LowerLeg_" + l].position);
+                Assert.That(rodilla, Is.InRange(70f, 155f), "la rodilla " + l + " tiene que ir doblada");
+            }
+        }
+
         [UnityTest]
         public IEnumerator Galopa_YGastaAliento()
         {

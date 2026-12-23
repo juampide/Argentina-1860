@@ -33,7 +33,7 @@ namespace Argentina1860
         NPC[] npcs = new NPC[0];
         string aviso; float avisoT, tiempo;
         bool listo;
-        GUIStyle sCaja, sEtiqueta, sTexto;
+        [System.NonSerialized] GUIStyle sCaja, sEtiqueta, sTexto;
         Texture2D papel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -62,7 +62,9 @@ namespace Argentina1860
             listo = true;
         }
 
-        /// Sin caballo, como al empezar una partida nueva (lo usan también los tests).
+        /// Sin caballo, como al empezar una partida nueva (lo usan también los tests). Corre solo en cada Play: el proyecto no recarga
+        /// el dominio, y si la partida anterior terminaba a caballo la siguiente arrancaba montada (y sin combate, que es solo a pie).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reiniciar()
         {
             TieneCaballo = false; ibaMontado = false;

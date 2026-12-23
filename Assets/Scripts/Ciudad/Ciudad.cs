@@ -115,7 +115,7 @@ namespace Argentina1860
 
         static void PlanoTecho(Geo g, Vector3 A, Vector3 B, Vector3 C, Vector3 D)
         {
-            float lab = new Vector2(B.x - A.x, B.z - A.z).magnitude / 1.5f, s = (D - A).magnitude / 1.5f;
+            float lab = new Vector2(B.x - A.x, B.z - A.z).magnitude / 4.8f, s = (D - A).magnitude / 6.8f;   // la textura trae 20 tejas de ancho por 17 filas
             g.QuadUV(A, B, C, D, Vector2.zero, new Vector2(lab, 0), new Vector2(lab, s), new Vector2(0, s));
         }
 
@@ -125,7 +125,7 @@ namespace Argentina1860
             g.TriUV(a, b, c, new Vector2(0, a.y / 3.2f), new Vector2(d / 3.2f, b.y / 3.2f), new Vector2(d / 6.4f, c.y / 3.2f));
         }
 
-        class OpAla { public float izqH, derH; public bool decal, sinFrente, ladrillo; public int k, pisos = 1; }
+        class OpAla { public float izqH, derH; public bool relieve, decal, sinFrente, ladrillo; public int k, pisos = 1; }
 
         /// Un ala de edificio: a-b es el frente (hacia afuera), d-c el fondo. tipo: dos aguas o plano con cornisa.
         void Ala(Trozo B, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float h, bool dosAguas, string colP, string colT, OpAla o = null)
@@ -148,7 +148,7 @@ namespace Argentina1860
             if (!dosAguas)
             {
                 var e2 = sal * 0.15f;
-                G(B, techo).QuadUV(W3(a, h), W3(b, h), W3(c, h), W3(d, h), a / 1.5f, b / 1.5f, c / 1.5f, d / 1.5f);
+                G(B, "ladrillo_piso*" + colT).QuadUV(W3(a, h), W3(b, h), W3(c, h), W3(d, h), a / 1.5f, b / 1.5f, c / 1.5f, d / 1.5f);
                 Vector2 a2 = a + e2, b2 = b + e2;
                 Pared(G(B, pared), a2, b2, h, h + 0.65f, off);
                 if (!o.sinFrente)   // cornisa que sobresale: da sombra y relieve a la fachada
@@ -191,10 +191,42 @@ namespace Argentina1860
                         float u0 = celda * 0.25f, u1 = (celda + 1) * 0.25f;
                         Vector2 l = p - dir * hw, r = p + dir * hw;
                         vg.QuadUV(W3(l, y0), W3(r, y0), W3(r, y1), W3(l, y1), new Vector2(u0, 0), new Vector2(u1, 0), new Vector2(u1, 1), new Vector2(u0, 1));
+                        if (o.relieve) Relieve(B, p, dir, sal, hw, y0, y1, celda, colP);
                     }
                     if (i == puerta && ancho > 4) Poner(0, 3.3f, 0.85f, 1); else Poner(0.55f, 3.2f, 0.7f, 0);
                     if (o.pisos > 1 || h > 6.8f) Poner(4.3f, 7.0f, 0.7f, 2);
                 }
+            }
+        }
+
+        /// Un listón de sección cuadrada entre dos puntos (cuatro caras, sin tapas).
+        static void Liston(Geo g, Vector3 a, Vector3 b, Vector3 u, Vector3 v)
+        {
+            float L = (b - a).magnitude, w = u.magnitude * 2;
+            var e = new[] { u + v, u - v, -u - v, v - u };
+            for (int k = 0; k < 4; k++) { var p = e[k]; var q = e[(k + 1) % 4]; g.QuadUV(a + p, b + p, b + q, a + q, new Vector2(k * w, 0), new Vector2(k * w, L), new Vector2(k * w + w, L), new Vector2(k * w + w, 0)); }
+        }
+
+        /// Lo que sobresale de una puerta o ventana: jambas y guardapolvo de cal, umbral, reja volada de hierro o balcón. celda: 0 ventana con reja, 1 puerta, 2 balcón.
+        void Relieve(Trozo B, Vector2 p, Vector2 dir, Vector2 sal, float hw, float y0, float y1, int celda, string colP)
+        {
+            var d = W3(dir, 0); var s = W3(sal, 0); var up = Vector3.up;
+            var cal = G(B, "revoque*" + Hex(Mul(Conv.Hex(colP), 1.08f)));
+            Vector3 P(float x, float y, float f) => W3(p, y) + d * x + s * f;
+            const float J = 0.075f;
+            Liston(cal, P(-hw - J, y0, 0.02f), P(-hw - J, y1 + 0.05f, 0.02f), d * J, s * 0.05f);
+            Liston(cal, P(hw + J, y0, 0.02f), P(hw + J, y1 + 0.05f, 0.02f), d * J, s * 0.05f);
+            Liston(cal, P(-hw - 0.24f, y1 + 0.1f, 0.05f), P(hw + 0.24f, y1 + 0.1f, 0.05f), up * 0.07f, s * 0.1f);
+            Liston(cal, P(-hw - 0.32f, y1 + 0.2f, 0.07f), P(hw + 0.32f, y1 + 0.2f, 0.07f), up * 0.035f, s * 0.16f);   // guardapolvo: tira sombra sobre el vano
+            if (celda == 1) { Liston(G(B, "sillar"), P(-hw - 0.15f, 0.2f, 0.12f), P(hw + 0.15f, 0.2f, 0.12f), up * 0.07f, s * 0.2f); return; }   // umbral de piedra
+            var h = G(B, "#2a2724"); float sale = celda == 2 ? 0.7f : 0.2f, alto = celda == 2 ? y0 + 1.05f : y1 - 0.12f, piso = celda == 2 ? y0 : y0 + 0.08f;
+            Liston(cal, P(-hw - 0.2f, piso - 0.06f, sale * 0.5f), P(hw + 0.2f, piso - 0.06f, sale * 0.5f), up * 0.05f, s * (sale * 0.5f + 0.06f));   // alféizar o losa
+            int n = celda == 2 ? 13 : 8; float w = hw + 0.08f; const float b = 0.011f;
+            for (int i = 0; i < n; i++) { float x = Mathf.Lerp(-w, w, i / (n - 1f)); Liston(h, P(x, piso, sale), P(x, alto, sale), d * b, s * b); }
+            foreach (var y in celda == 2 ? new[] { piso + 0.08f, alto } : new[] { piso + 0.1f, (piso + alto) / 2, alto })
+            {
+                Liston(h, P(-w, y, sale), P(w, y, sale), up * 0.017f, s * 0.017f);
+                foreach (var x in new[] { -w, w }) Liston(h, P(x, y, 0), P(x, y, sale), up * 0.017f, d * 0.017f);
             }
         }
 
@@ -245,7 +277,7 @@ namespace Argentina1860
                     if (EnReserva(Q((s0 + s1) / 2, (fOut + fIn) / 2))) continue;   // lo ocupa un monumento
                     float h = hs[t];
                     string colP = PAREDES[Mathf.FloorToInt(Rnd(k + 77) * PAREDES.Length)], colT = TEJAS[Mathf.FloorToInt(Rnd(k + 33) * TEJAS.Length)];
-                    var op = new OpAla { izqH = t > 0 ? hs[t - 1] : 0, derH = t + 1 < n ? hs[t + 1] : 0, decal = decor, k = k, pisos = h > 6.8f ? 2 : 1, ladrillo = Rnd(k + 19) > 0.78f };
+                    var op = new OpAla { izqH = t > 0 ? hs[t - 1] : 0, derH = t + 1 < n ? hs[t + 1] : 0, decal = decor, relieve = centro && Q((s0 + s1) / 2, fOut).magnitude < 420, k = k, pisos = h > 6.8f ? 2 : 1, ladrillo = Rnd(k + 19) > 0.78f };
                     Ala(B, Q(s0, fOut), Q(s1, fOut), Q(s1, fF), Q(s0, fF), h, Rnd(k + 11) > 0.35f, colP, colT, op);
                     float hf = 3.6f + Rnd(k + 3) * 0.8f;
                     Ala(B, Q(s0, fB), Q(s1, fB), Q(s1, fIn), Q(s0, fIn), hf, Rnd(k + 8) > 0.5f, colP, colT, new OpAla { k = k + 1 });
@@ -288,7 +320,7 @@ namespace Argentina1860
             float h = 4.6f + Hash(i) * 1.2f;
             string colP = PAREDES[Mathf.FloorToInt(Hash(i + 9) * PAREDES.Length)], colT = TEJAS[Mathf.FloorToInt(Hash(i + 3) * TEJAS.Length)];
             for (int j = 0; j < 4; j++) Pared(G(B, "revoque*" + colP), pts[j], pts[(j + 1) % 4], 0, h, Hash(i + j) * 5);
-            G(B, "teja*" + Hex(Mul(Conv.Hex(colT), 0.9f))).QuadUV(W3(pts[0], h), W3(pts[1], h), W3(pts[2], h), W3(pts[3], h), pts[0] / 1.5f, pts[1] / 1.5f, pts[2] / 1.5f, pts[3] / 1.5f);
+            G(B, "teja*" + Hex(Mul(Conv.Hex(colT), 0.9f))).QuadUV(W3(pts[0], h), W3(pts[1], h), W3(pts[2], h), W3(pts[3], h), pts[0] / 5.5f, pts[1] / 5.5f, pts[2] / 5.5f, pts[3] / 5.5f);
         }
 
         /// Prisma de colisión (paredes y tapa) sobre un polígono. Cada cara va en los dos sentidos: los polígonos del
@@ -422,15 +454,36 @@ namespace Argentina1860
                 if (catedral)
                 {
                     float Wp = A * 2 - 1, prof = 8, uF = fr * L, uP = fr * (L + prof);
-                    Ala(B, Pt(uF, Wp / 2), Pt(uP, Wp / 2), Pt(uP, -Wp / 2), Pt(uF, -Wp / 2), 12, true, colP, colT, new OpAla { izqH = 12, derH = 12, k = 99, sinFrente = true });   // pórtico
+                    // pórtico: arquitrabe sobre las columnas, frontón triangular al frente y techo a dos aguas detrás
+                    {
+                        const float Y0 = 11.2f, Y1 = 13f; float V = Wp / 2 + 0.5f, uX = fr * (L + prof + 0.9f), cum = Y1 + V * 0.3f;
+                        var gp = G(B, "revoque*" + colP); var gt = G(B, "teja*" + colT); var gc = G(B, "revoque*" + Hex(Mul(Conv.Hex(colP), 0.8f)));
+                        var es = new[] { Pt(uF, V), Pt(uX, V), Pt(uX, -V), Pt(uF, -V) };
+                        for (int j = 0; j < 3; j++) Pared(gp, es[j], es[j + 1], Y0, Y1, j);
+                        gc.QuadUV(W3(es[0], Y0), W3(es[1], Y0), W3(es[2], Y0), W3(es[3], Y0), es[0] / 3.2f, es[1] / 3.2f, es[2] / 3.2f, es[3] / 3.2f);      // cielorraso
+                        var uT = fr * (L + prof + 0.25f);                                                                                                  // tímpano, metido hacia adentro
+                        gp.TriUV(W3(Pt(uT, V), Y1), W3(Pt(uT, -V), Y1), W3(Pt(uT, 0), cum), new Vector2(0, 0), new Vector2(V * 2 / 3.2f, 0), new Vector2(V / 3.2f, (cum - Y1) / 3.2f));
+                        var ds = W3(Pt(1, 0) - Pt(0, 0), 0); var fuera = ds * (fr * 0.35f);
+                        foreach (var s in new[] { 1f, -1f })
+                        {
+                            Vector3 al = W3(Pt(uX, s * (V + 0.4f)), Y1 + 0.12f), cu = W3(Pt(uX, 0), cum + 0.25f), al0 = W3(Pt(uF, s * (V + 0.4f)), Y1 + 0.12f), cu0 = W3(Pt(uF, 0), cum + 0.25f);
+                            float w = (uX - uF) / 4.8f, q = (cu - al).magnitude / 6.8f;
+                            gt.QuadUV(al0, al, cu, cu0, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, q), new Vector2(0, q));
+                            Liston(gp, al, cu, Vector3.up * 0.28f, fuera);                                   // cornisa inclinada del frontón
+                            Liston(gp, al0, al, Vector3.up * 0.16f, W3(Pt(0, 1) - Pt(0, 0), 0) * 0.3f);      // cornisa de los costados
+                        }
+                        Liston(gp, W3(Pt(uX, V + 0.4f), Y1), W3(Pt(uX, -V - 0.4f), Y1), Vector3.up * 0.2f, fuera);
+                    }
                     for (int k = 0; k < 12; k++)
                     {
                         var p = Pt(uP, -Wp / 2 + 1.3f + k * (Wp - 2.6f) / 11);
-                        m.Pieza(Geo.Cilindro(0.62f, 0.7f, 11.2f, 14), "#efe3c8", new Vector3(p.x, 5.6f, p.y));
+                        m.Pieza(Geo.Cilindro(0.6f, 0.72f, 10f, 20), "revoque*" + colP, new Vector3(p.x, 5.7f, p.y));
+                        m.Pieza(Geo.Cilindro(0.86f, 0.9f, 0.7f, 20), "revoque*" + colP, new Vector3(p.x, 0.35f, p.y));      // basa
+                        m.Pieza(Geo.Cilindro(0.95f, 0.62f, 0.7f, 20), "revoque*" + colP, new Vector3(p.x, 10.85f, p.y));   // capitel
                     }
                     var dc = Pt(fr * (L - 14), 0);   // cúpula
                     m.Pieza(Geo.Cilindro(6.6f, 6.8f, 7, 20), "#efe3c8", new Vector3(dc.x, hN + 3.4f, dc.y));
-                    m.Pieza(Geo.Ico(1, 1), "#7f9099", new Vector3(dc.x, hN + 6.9f, dc.y), default, new Vector3(6.7f, 6.7f, 6.7f));
+                    m.Pieza(Geo.Ico(1, 3), "#7f9099", new Vector3(dc.x, hN + 6.9f, dc.y), default, new Vector3(6.7f, 6.7f, 6.7f));
                     m.Pieza(Geo.Cilindro(1.1f, 1.3f, 2.4f, 10), "#efe3c8", new Vector3(dc.x, hN + 14, dc.y));
                     Campo.Registrar(new[] { Pt(uF, Wp / 2), Pt(uP, Wp / 2), Pt(uP, -Wp / 2), Pt(uF, -Wp / 2) });
                 }

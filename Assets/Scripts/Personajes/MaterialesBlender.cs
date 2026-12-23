@@ -22,7 +22,27 @@ namespace Argentina1860
             m.SetFloat("_UsarMapa", 1f);
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Suciedad", 0.15f);
+            if (nombre.EndsWith("_alfa"))
+            {
+                // pelo y cejas de Character Creator: mechones con transparencia (también en la sombra, por el pase de sombras de URP)
+                m.SetFloat("_Cutoff", nombre.Contains("brow") ? 0.6f : 0.35f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Suciedad", 0f);   // cejas: más recorte, su base difusa se veía como mancha
+                m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            }
             conTextura[nombre] = m;
+            return m;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Material> conTela = new System.Collections.Generic.Dictionary<string, Material>();
+
+        /// El material liso de la prenda con la tela real encima (lana, paño, lino, sarga, cuero), compartido entre prendas del mismo color y tela.
+        static Material ConTela(Material liso, TelasPersonaje.Tela tela)
+        {
+            if (liso == null || tela == null || tela.foto == null || !liso.HasProperty("_TelaFuerza")) return liso;
+            string k = liso.name + "|" + tela.nombre;
+            if (conTela.TryGetValue(k, out var m) && m != null) return m;
+            m = new Material(liso) { name = k, hideFlags = HideFlags.DontSave };
+            TelasPersonaje.Aplicar(m, tela);
+            conTela[k] = m;
             return m;
         }
 
@@ -39,7 +59,8 @@ namespace Argentina1860
                         var m = mats[i];
                         if (m == null) continue;
                         if (m.name.Contains("_oro") || m.name.Contains("_ojo")) continue;
-                        var nuevo = Textura(m.name) ?? Paleta.Mat("#" + ColorUtility.ToHtmlStringRGB(m.color));
+                        var nuevo = Textura(m.name);
+                        if (nuevo == null) nuevo = ConTela(Paleta.Mat("#" + ColorUtility.ToHtmlStringRGB(m.color)), TelasPersonaje.Para(m.name));
                         if (nuevo != null) mats[i] = nuevo;
                     }
                     r.sharedMaterials = mats;

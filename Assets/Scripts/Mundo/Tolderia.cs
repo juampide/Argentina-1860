@@ -52,13 +52,13 @@ namespace Argentina1860
                 float ang = Al() * Mathf.PI;
                 float y = Alt(p.x, p.y);
                 string col = CUEROS[rnd.Next(CUEROS.Length)];
-                n.Pieza(Geo.Caja(1.9f, 0.03f, 1.4f), col, v(p.x, y + 0.08f, -p.y), v(0, ang, 0));
+                n.Pieza(Cuero(1.05f, 0.78f, i + 3), Piel(col), v(p.x, y + 0.09f, -p.y), v(0, ang, 0));
                 for (int k = 0; k < 6; k++)
                 {
                     float t = k * Mathf.PI / 3;
                     var e = new Vector2(Mathf.Cos(t) * 1.05f, Mathf.Sin(t) * 0.8f);
                     var r = new Vector2(e.x * Mathf.Cos(ang) + e.y * Mathf.Sin(ang), -e.x * Mathf.Sin(ang) + e.y * Mathf.Cos(ang));
-                    n.Pieza(Geo.Cilindro(0.02f, 0.02f, 0.3f, 3), "#6a5640", v(p.x + r.x, y + 0.1f, -(p.y + r.y)));
+                    n.Pieza(Obra.Palo(v(p.x + r.x, y - 0.05f, -(p.y + r.y)), v(p.x + r.x * 1.04f, y + 0.26f, -(p.y + r.y) * 1f), 0.022f, 0.016f, k, 5), "madera", Vector3.zero);
                 }
             }
 
@@ -83,29 +83,62 @@ namespace Argentina1860
         {
             var t = padre.Hijo("toldo", v(c.x, Alt(c.x, c.y), -c.y));
             t.rot = v(0, giro + Mathf.PI / 2, 0);   // el largo (z del toldo) queda hacia la entrada
-            float a = Mathf.Atan2(alto, ancho / 2);
             float falda = Mathf.Sqrt(alto * alto + ancho * ancho / 4);
-            int tiras = 3, filas = 2;
+            int sem = (int)(c.x * 5 + c.y * 9) & 255;
             foreach (var lado in new[] { -1f, 1f })
-                for (int i = 0; i < tiras; i++)
-                    for (int f = 0; f < filas; f++)
+            {
+                // cueros cosidos, cada uno de un pelaje: cuelgan entre los palos y rozan el suelo con el borde desparejo
+                const int NZ = 18, NF = 8; const int ZC = 6, FC = 4;
+                Vector3 P(int i, int f)
+                {
+                    float z = Mathf.Lerp(-largo / 2, largo / 2, (float)i / NZ), s = (float)f / NF, entre = Mathf.Abs(Mathf.Sin(i * Mathf.PI / 6));
+                    float hunde = 0.13f * entre * Mathf.Sin(s * Mathf.PI) + 0.05f * Obra.Ruido(v(i * 0.31f, f * 0.4f, sem), 1.3f), abre = f == NF ? 0.12f * Obra.R(i * 3 + sem + lado) : 0;
+                    return v(lado * (ancho / 2 * s * (1 + 0.06f * s) - hunde * 0.7f + abre), Mathf.Max(0.01f, alto * (1 - s) - hunde * 0.6f - 0.07f * entre * (1 - s)), z);
+                }
+                for (int ci = 0; ci < NZ / ZC; ci++)
+                    for (int cf = 0; cf < NF / FC; cf++)
                     {
-                        float z = -largo / 2 + (i + 0.5f) * largo / tiras;
-                        float s = (f + 0.5f) / filas;    // de la cumbrera al borde
-                        var p = v(lado * ancho / 2 * s, alto * (1 - s), z);
-                        string col = CUEROS[rnd.Next(CUEROS.Length)];
-                        t.Pieza(Geo.Caja(falda / filas + 0.15f, 0.05f, largo / tiras + 0.12f), col, p, v(0, 0, -lado * a + (Al() - 0.5f) * 0.05f));
+                        var g = new Geo().Suave(); float du = Al(), dv = Al();
+                        for (int i = ci * ZC; i < (ci + 1) * ZC; i++)
+                            for (int f = cf * FC; f < (cf + 1) * FC; f++)
+                            {
+                                Vector2 U(int q, int w) => new Vector2(du + q * largo / NZ / 1.6f, dv + w * falda / NF / 1.6f);
+                                g.QuadUV(P(i, f), P(i + 1, f), P(i + 1, f + 1), P(i, f + 1), U(i, f), U(i + 1, f), U(i + 1, f + 1), U(i, f + 1));
+                            }
+                        t.Pieza(g.DobleCara(), Piel(CUEROS[rnd.Next(CUEROS.Length)]), Vector3.zero);
                     }
+                // costura: puntadas de tiento donde se juntan
+                for (int i = 1; i < NZ; i++) { var q = P(i, FC) + v(lado * 0.02f, 0.02f, 0); t.Pieza(Obra.Palo(q + v(0, 0.05f, -0.03f), q + v(lado * 0.03f, -0.05f, 0.03f), 0.009f, 0.009f, i, 4), "#cbb68c", Vector3.zero); }
+            }
             // fondo cerrado (triángulo de cuero) y oscuridad adentro
-            t.Pieza(Geo.Cono(ancho * 0.52f, alto * 1.02f, 4), CUEROS[rnd.Next(CUEROS.Length)], v(0, alto * 0.5f, -largo / 2 + 0.05f), default, v(1, 1, 0.06f));
-            t.Pieza(Geo.Cono(ancho * 0.44f, alto * 0.9f, 4), "oscuro", v(0, alto * 0.45f, largo / 2 - 0.4f), default, v(1, 1, 0.04f));
+            t.Pieza(Obra.Mojinete(ancho, alto * 0.97f, 0.04f, 1.6f), Piel(CUEROS[rnd.Next(CUEROS.Length)]), v(0, 0, -largo / 2 + 0.05f));
+            t.Pieza(Obra.Mojinete(ancho * 0.9f, alto * 0.9f, 0.02f), "#1b140e", v(0, 0, -largo / 2 + 0.6f));
             // cumbrera y palos que asoman cruzados adelante
-            t.Pieza(Geo.Cilindro(0.05f, 0.05f, largo + 0.6f, 5), "#6a5640", v(0, alto + 0.04f, 0), v(Mathf.PI / 2, 0, 0));
-            foreach (var lado in new[] { -1f, 1f })
-                t.Pieza(Geo.Cilindro(0.045f, 0.05f, alto * 1.45f, 5), "#6a5640", v(lado * ancho * 0.18f, alto * 0.66f, largo / 2 + 0.1f), v(0, 0, lado * 0.42f));
+            t.Pieza(Obra.Palo(v(0, alto - 0.03f, -largo / 2 - 0.35f), v(0, alto - 0.03f, largo / 2 + 0.4f), 0.055f, 0.045f, sem), "madera", Vector3.zero);
+            for (int i = 0; i < 4; i++) foreach (var s in new[] { -1f, 1f }) { float z = Mathf.Lerp(-largo / 2, largo / 2, i / 3f); t.Pieza(Obra.Palo(v(s * ancho * 0.5f, -0.1f, z), v(-s * 0.16f, alto + 0.3f, z + 0.05f * s), 0.045f, 0.03f, sem + i * 2 + (int)s, 6), "madera", Vector3.zero); }
             // un poncho pampa colgado a la entrada
             if (Al() < 0.5f)
                 t.Pieza(Geo.Caja(0.9f, 1.1f, 0.03f), Al() < 0.5f ? "#7a2a22" : "#2f3a4a", v(ancho * 0.28f, alto * 0.5f, largo / 2 + 0.05f), v(0, 0, 0.1f));
+        }
+
+        static string Piel(string color) => "cuero*" + color;
+
+        /// Cuero de vaca estaqueado: contorno de animal abierto, con las patas estiradas.
+        static Geo Cuero(float rx, float rz, int semilla)
+        {
+            var g = new Geo().Suave(); const int N = 28;
+            Vector3 P(int i, float k)
+            {
+                float a = (float)(i % N) / N * Mathf.PI * 2, pata = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * 2)), 5) * 0.3f, r = k * (0.78f + pata + 0.07f * Obra.R(i % N + semilla * 9));
+                return new Vector3(Mathf.Cos(a) * rx * r, 0.03f * Obra.Ruido(new Vector3(Mathf.Cos(a) * k, semilla, Mathf.Sin(a) * k), 2.2f), Mathf.Sin(a) * rz * r);
+            }
+            Vector2 U(Vector3 p) => new Vector2(p.x / 1.6f + semilla * 0.37f, p.z / 1.6f);
+            for (int i = 0; i < N; i++)
+            {
+                Vector3 a = P(i, 0.55f), b = P(i + 1, 0.55f), c = P(i + 1, 1), d = P(i, 1), o = Vector3.zero;
+                g.QuadUV(b, a, d, c, U(b), U(a), U(d), U(c)); g.TriUV(o, a, b, U(o), U(a), U(b));
+            }
+            return g.DobleCara();
         }
 
         // ---------- la gente y la caballada (solo en el juego) ----------
@@ -163,6 +196,7 @@ namespace Argentina1860
                 }
                 var go = new GameObject(mujer ? "mujer de la toldería" : chico ? "chico de la toldería" : "hombre de la toldería");
                 go.hideFlags = HideFlags.DontSave;
+                go.SetActive(false);        // se activa ya con la ficha puesta, así el modelo se arma una sola vez
                 go.transform.SetParent(raiz, false);
                 p.y = Alt(p.x, p.z);
                 go.transform.localPosition = p;
@@ -170,6 +204,9 @@ namespace Argentina1860
                 if (d.sqrMagnitude > 0.001f) go.transform.localRotation = Quaternion.LookRotation(d);
                 var m = go.AddComponent<ModeloPersonaje>();
                 m.aspecto = a;
+                var ficha = ElencoAnonimos.Persona(a, new System.Random(i * 131 + 7), chico, mujer);
+                if (ficha != null) m.ficha = ficha;
+                go.SetActive(true);
                 personas.Add(new Persona { m = m, hace = hace, fase = Al() * 10 });
             }
 

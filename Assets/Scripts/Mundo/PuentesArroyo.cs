@@ -152,7 +152,7 @@ namespace Argentina1860
                 var m = c.a + dir * s + lado * (H(k + 0.3) - 0.5f) * 0.25f;
                 float largo = w * (0.92f + 0.16f * H(k + 0.5));
                 string mat = H(k + 0.7) < 0.55f ? "madera" : H(k + 0.9) < 0.5f ? "#9a8a72" : "#7d6c55";
-                n.Pieza(Geo.Caja(largo, 0.06f, 0.3f), mat, P3(m, Y(t) + (H(k + 1.1) - 0.5f) * 0.04f), v((H(k + 1.3) - 0.5f) * 0.05f, rumbo + (H(k + 1.5) - 0.5f) * 0.12f, (H(k + 1.7) - 0.5f) * 0.04f));
+                n.Pieza(Obra.Tabla(largo, 0.06f, 0.29f, k), mat, P3(m, Y(t) + (H(k + 1.1) - 0.5f) * 0.04f), v((H(k + 1.3) - 0.5f) * 0.05f, rumbo + (H(k + 1.5) - 0.5f) * 0.12f, (H(k + 1.7) - 0.5f) * 0.04f));
             }
 
             // pilotes de a pares con su cabezal, cada unos 3 m sobre el agua
@@ -211,7 +211,7 @@ namespace Argentina1860
             var d = b - a;
             float L = d.magnitude;
             if (L < 0.01f) return;
-            n.PiezaM(Geo.Cilindro(r * 0.85f, r, L, 5), mat, Matrix4x4.TRS((a + b) / 2, Quaternion.FromToRotation(Vector3.up, d / L), Vector3.one));
+            n.Pieza(Obra.Palo(a, b, r, r * 0.85f, Mathf.Abs((int)(a.x * 13 + b.z * 7 + a.y * 29)) & 1023, 7), mat, Vector3.zero);
         }
     }
 }

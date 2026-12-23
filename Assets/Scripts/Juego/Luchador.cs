@@ -29,12 +29,30 @@ namespace Argentina1860
         public bool esJugador;
 
         // ---------- números por arma ----------
-        const float VENTANA_PARRY = 0.3f, PUNTO_GOLPE = 0.4f, FIN_ATAQUE = 0.78f;
+        const float VENTANA_PARRY = 0.3f, VENTANA_PARRY_IA = 0.26f;      // la IA cubre a un tiempo fijo del ataque: con 0,3 pararía siempre el tajo de cuchillo
         const float COSTO_ESQUIVA = 15f, DURA_ESQUIVA = 0.45f, DURA_GOLPEADO = 0.32f;
 
         public string[] Ataques => arma == ArmaCuerpo.Punos ? new[] { "PunoJab", "PunoCruzado", "PunoGancho" }
-            : arma == ArmaCuerpo.Cuchillo ? new[] { "CuchilloAtaque" }
+            : arma == ArmaCuerpo.Cuchillo ? new[] { "CuchilloAtaque", "CuchilloPunalada" }
             : new[] { "EsgrimaTajo1", "EsgrimaAtaque4", "EsgrimaTajo3" };
+        /// Tiempos de cada golpe, como parte del clip (0 a 1): cuándo toca el arma o el puño y cuándo se recupera el control. Medidos en Blender
+        /// (el momento en que la punta llega adelante). Las otras animaciones de esgrima (Tajo2, 4 y 5, Ataque1 a 3) no se usan: los brazos saltan de un cuadro a otro.
+        static void Tiempos(string clip, out float impacto, out float fin, out float velocidad)
+        {
+            fin = 0.78f;
+            switch (clip)
+            {
+                case "PunoJab": impacto = 0.52f; velocidad = 2.3f; break;
+                case "PunoCruzado": impacto = 0.52f; velocidad = 2.3f; break;
+                case "PunoGancho": impacto = 0.48f; velocidad = 2.3f; break;
+                case "CuchilloAtaque": impacto = 0.33f; velocidad = 2.0f; break;
+                case "CuchilloPunalada": impacto = 0.21f; fin = 0.62f; velocidad = 1.5f; break;      // sale rápido: más lenta, para que se pueda parar
+                case "EsgrimaTajo1": impacto = 0.42f; velocidad = 1.8f; break;
+                case "EsgrimaAtaque4": impacto = 0.42f; velocidad = 1.8f; break;
+                case "EsgrimaTajo3": impacto = 0.26f; velocidad = 1.8f; break;
+                default: impacto = 0.4f; velocidad = 2.0f; break;
+            }
+        }
         /// Daño de un golpe: cada arma pega dentro de su rango (puños flojos, cuchillo medio, sable fuerte).
         public float Dano => arma == ArmaCuerpo.Punos ? Random.Range(4f, 7f) : arma == ArmaCuerpo.Cuchillo ? Random.Range(9f, 13f) : Random.Range(17f, 24f);
 
@@ -42,12 +60,11 @@ namespace Argentina1860
         public static bool Disponible(ArmaCuerpo a) => a == ArmaCuerpo.Punos || Partida.Cantidad(a == ArmaCuerpo.Cuchillo ? "cuchillo" : "espada") > 0;
         public float Alcance => arma == ArmaCuerpo.Punos ? 1.3f : arma == ArmaCuerpo.Cuchillo ? 1.2f : 1.9f;
         float Costo => arma == ArmaCuerpo.Punos ? 9f : arma == ArmaCuerpo.Cuchillo ? 13f : 19f;
-        float VelAtaque => arma == ArmaCuerpo.Punos ? 2.3f : arma == ArmaCuerpo.Cuchillo ? 2.0f : 1.8f;
         public string ClipReposo => arma == ArmaCuerpo.Punos ? "PunosReposo" : arma == ArmaCuerpo.Cuchillo ? "CuchilloReposo" : "EsgrimaGuardia";
         public static string Nombre(ArmaCuerpo a) => a == ArmaCuerpo.Punos ? "Puños" : a == ArmaCuerpo.Cuchillo ? "Cuchillo" : "Espada";
 
         ModeloPersonaje modelo; ControlJugador jug; CharacterController cc;
-        float t, tBloqueo, tAturdido, tImpacto, tSinGastar, tMuerte, tTexto, durActual;
+        float t, tBloqueo, tAturdido, tImpacto, tSinGastar, tMuerte, tTexto, durActual, impactoActual, finActual, velActual;
         int combo; bool golpeHecho; string clipActual;
         Vector3 vel;
         string texto = "";
@@ -252,9 +269,9 @@ namespace Argentina1860
                     break;
                 case Est.Atacando:
                     nuestro = true; t += dt;
-                    Tocar(clipActual, VelAtaque);
-                    if (!golpeHecho && t >= durActual * PUNTO_GOLPE) { golpeHecho = true; Golpear(); }
-                    if (t >= durActual * FIN_ATAQUE) estado = Est.Libre;
+                    Tocar(clipActual, velActual);
+                    if (!golpeHecho && t >= durActual * impactoActual) { golpeHecho = true; Golpear(); }
+                    if (t >= durActual * finActual) estado = Est.Libre;
                     break;
                 case Est.Bloqueando:
                     nuestro = true; tBloqueo += dt;
@@ -300,7 +317,8 @@ namespace Argentina1860
             var lista = Ataques;
             clipActual = lista[combo % lista.Length]; combo++;
             if (Anim == null || !Anim.HayClip(clipActual)) clipActual = lista[0];
-            durActual = Dur(clipActual, VelAtaque);
+            Tiempos(clipActual, out impactoActual, out finActual, out velActual);
+            durActual = Dur(clipActual, velActual);
             estado = Est.Atacando; t = 0; golpeHecho = false; idAtaque++;
             energia -= Costo; tSinGastar = 0;
             if (Anim != null) Anim.Reiniciar(clipActual);
@@ -339,7 +357,7 @@ namespace Argentina1860
             if (!esJugador) return;
             // sin rival a mano: el golpe puede alcanzar un animal (perros, vacas, ovejas...)
             if (fauna == null) fauna = FindAnyObjectByType<Fauna>();
-            if (fauna != null) { var a = transform.position + Vector3.up * 1f; fauna.Flechazo(a, a + transform.forward * (Alcance + 0.5f), transform.forward, out _, Dano); }
+            if (fauna != null) { var a = transform.position + Vector3.up * 1f; if (fauna.Flechazo(a, a + transform.forward * (Alcance + 0.5f), transform.forward, out _, Dano) != null) Impacto.Golpe(PausaDe(arma), TemblorDe(arma)); }
         }
 
         public void Aturdir(float seg)
@@ -348,6 +366,11 @@ namespace Argentina1860
             estado = Est.Aturdido; t = 0; tAturdido = seg;
             if (Anim != null) Anim.Reiniciar("GuardiaRota");
         }
+
+        /// Micropausa y sacudida, solo si el jugador está en el golpe. Fuerza según el arma del que pega.
+        void Sentir(Luchador atacante, float pausa, float temblor) { if (esJugador || (atacante != null && atacante.esJugador)) Impacto.Golpe(pausa, temblor); }
+        static float PausaDe(ArmaCuerpo a) => a == ArmaCuerpo.Punos ? 0.045f : a == ArmaCuerpo.Cuchillo ? 0.055f : 0.075f;
+        static float TemblorDe(ArmaCuerpo a) => a == ArmaCuerpo.Punos ? 0.4f : a == ArmaCuerpo.Cuchillo ? 0.45f : 0.65f;
 
         bool muertoPorPersona;
         /// Futuro: si es true, morir a manos de otra persona te cuesta la mitad de la plata y las armas que se pueden perder (nunca el cuchillo de la misión inicial).
@@ -363,7 +386,7 @@ namespace Argentina1860
             if (estado == Est.Esquivando) { Decir("Esquiva"); return; }
             if (estado == Est.Bloqueando && Vector3.Angle(transform.forward, -dir) < 85f)
             {
-                if (tBloqueo <= VENTANA_PARRY)
+                if (tBloqueo <= (esJugador ? VENTANA_PARRY : VENTANA_PARRY_IA))
                 {
                     // parry: el golpe rebota, el atacante queda abierto y el que paró recupera aire
                     atacante.Aturdir(1.1f);
@@ -371,6 +394,7 @@ namespace Argentina1860
                     Decir("¡Parry!"); atacante.Decir("");
                     if (Anim != null) { Anim.Reiniciar("BloqueoImpacto"); }
                     tImpacto = 0.3f;
+                    Sentir(atacante, 0.09f, 0.5f);
                     return;
                 }
                 energia -= dano * 1.2f; tSinGastar = 0; tImpacto = 0.3f;
@@ -378,13 +402,15 @@ namespace Argentina1860
                 vel = dir * 1.5f;
                 if (Anim != null) Anim.Reiniciar("BloqueoImpacto");
                 Decir("Bloqueo");
-                if (energia <= 0) { energia = 0; Aturdir(1.3f); Decir("¡Guardia rota!"); }
+                Sentir(atacante, 0.03f, 0.3f);
+                if (energia <= 0) { energia = 0; Aturdir(1.3f); Decir("¡Guardia rota!"); Sentir(atacante, 0.09f, 0.6f); }
                 if (vida <= 0) Morir(dir);
                 return;
             }
             vida -= dano;
             Polvora.Sangre(transform.position + Vector3.up * 1.3f, dir, transform.position + dir * 0.4f);
-            if (vida <= 0) { Morir(dir); return; }
+            if (vida <= 0) { Sentir(atacante, 0.13f, 0.85f); Morir(dir); return; }
+            Sentir(atacante, PausaDe(atacante.arma), TemblorDe(atacante.arma));
             estado = Est.Golpeado; t = 0; vel = dir * 3f;
             if (Anim != null) Anim.Reiniciar("PunosGolpeCuerpo");
         }
@@ -400,6 +426,7 @@ namespace Argentina1860
             vida -= dano;
             Polvora.Sangre(transform.position + Vector3.up * 1.3f, dir, transform.position + dir * 0.4f);
             if (vida <= 0) { Morir(dir); return; }
+            Sentir(null, 0.06f, 0.6f);
             estado = Est.Golpeado; t = 0; vel = dir * 4f;
             if (Anim != null) Anim.Reiniciar("PunosGolpeCuerpo");
             Decir("");
@@ -449,7 +476,7 @@ namespace Argentina1860
         }
 
         // ---------- pantalla ----------
-        GUIStyle sTexto;
+        [System.NonSerialized] GUIStyle sTexto;
         void OnGUI()
         {
             var cam = Camera.main; if (cam == null) return;

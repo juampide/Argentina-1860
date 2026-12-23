@@ -44,8 +44,8 @@ namespace Argentina1860
         Mercado mercado;
         MapaDibujo mapa;
         readonly List<MapaDibujo.Lugar> lugares = new List<MapaDibujo.Lugar>();
-        GUIStyle sCaja, sTitulo, sTexto, sEtiqueta, sAviso, sAyuda, sBoton, sCelda;
-        GUIStyle sSub, sSubNombre, sSubAyuda, sPildora, sPildoraCaja, sTecla, sHud, sHudTitulo, sHudTexto;
+        [System.NonSerialized] GUIStyle sCaja, sTitulo, sTexto, sEtiqueta, sAviso, sAyuda, sBoton, sCelda;
+        [System.NonSerialized] GUIStyle sSub, sSubNombre, sSubAyuda, sPildora, sPildoraCaja, sTecla, sHud, sHudTitulo, sHudTexto;
         Texture2D papel, degradado, oscuro, circulo;
 
         void Start()

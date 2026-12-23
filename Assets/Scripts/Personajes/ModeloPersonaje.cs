@@ -27,8 +27,11 @@ namespace Argentina1860
                 inst.transform.localPosition = Vector3.zero;
                 inst.transform.localRotation = Quaternion.identity;
                 inst.transform.localScale = Vector3.one * ficha.escalaModelo;
-                MaterialesBlender.Aplicar(inst);
+                if (BasePersonajes.Instancia != null && BasePersonajes.Instancia.De(ficha.modeloBlender) != null)
+                    VestirModelo.Aplicar(inst, ficha.modeloBlender, ficha.rasgos, Application.isPlaying ? null : Registrar);      // arquetipo de la base
+                else MaterialesBlender.Aplicar(inst);
                 Anim = AnimPersonaje.DesdeHuesos(inst.transform);
+                if (Anim != null) EnMano.Poner(raiz, AspectoActual.accesorio, Registrar);
                 var cara = inst.AddComponent<CaraBlender>();
                 Cara = cara.Iniciar(AspectoActual.expresion) ? cara : null;
                 return;

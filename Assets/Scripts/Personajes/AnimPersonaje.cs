@@ -69,8 +69,9 @@ namespace Argentina1860
             foreach (var t in raiz.GetComponentsInChildren<Transform>(true))
             {
                 var n = t.name;
-                if (n.Length < 8 || !(n.StartsWith("Thumb_") || n.StartsWith("Index_") || n.StartsWith("Middle_") || n.StartsWith("Ring_") || n.StartsWith("Pinky_"))) continue;
-                if (!char.IsDigit(n[n.IndexOf('_') + 1])) continue;
+                bool pie = n == "Toes_R" || n == "Toes_L";      // los clips doblan la punta del pie para arriba: el calzado queda con la punta en reposo
+                if (!pie && (n.Length < 8 || !(n.StartsWith("Thumb_") || n.StartsWith("Index_") || n.StartsWith("Middle_") || n.StartsWith("Ring_") || n.StartsWith("Pinky_")))) continue;
+                if (!pie && !char.IsDigit(n[n.IndexOf('_') + 1])) continue;
                 var partes = new List<string>();
                 for (var p = t; p != null && p != raiz; p = p.parent) partes.Add(p.name);
                 partes.Reverse();
@@ -238,9 +239,10 @@ namespace Argentina1860
                 if (!tieneManos) continue;
                 if (mallasArregladas.TryGetValue(mesh, out var hecha)) { smr.sharedMesh = hecha; continue; }
                 if (!mesh.isReadable) continue;
-                var copia = Object.Instantiate(mesh); copia.name = mesh.name;
+                bool propia = (mesh.hideFlags & HideFlags.DontSave) == HideFlags.DontSave;      // ya es una copia nuestra: se corrige ahí mismo, sin duplicarla
+                var copia = propia ? mesh : Object.Instantiate(mesh); copia.name = mesh.name;
                 var pesos = copia.boneWeights; var vs = copia.vertices; var bp = copia.bindposes;
-                if (pesos.Length != vs.Length || bp.Length != bones.Length) { Liberar(copia); continue; }
+                if (pesos.Length != vs.Length || bp.Length != bones.Length) { if (!propia) Liberar(copia); continue; }
                 Vector3 PosBase(int i) => (Vector3)bp[i].inverse.GetColumn(3);
                 int Indice(string n) { for (int i = 0; i < bones.Length; i++) if (bones[i] != null && bones[i].name == n) return i; return -1; }
                 bool cambio = false;
@@ -295,7 +297,8 @@ namespace Argentina1860
                         pesos[v] = w; cambio = true;
                     }
                 }
-                if (cambio) { copia.boneWeights = pesos; mallasArregladas[mesh] = copia; mallasListas.Add(copia); smr.sharedMesh = copia; }
+                if (propia) { if (cambio) mesh.boneWeights = pesos; mallasListas.Add(mesh); }
+                else if (cambio) { copia.boneWeights = pesos; mallasArregladas[mesh] = copia; mallasListas.Add(copia); smr.sharedMesh = copia; }
                 else { Liberar(copia); mallasListas.Add(mesh); }
             }
         }
@@ -361,6 +364,8 @@ namespace Argentina1860
         struct Hueso { public Quaternion reposo, cb; public Vector3 pos; }
         Dictionary<Transform, Hueso> huesos;
         Transform raizHuesos;
+        readonly List<Transform> pies = new List<Transform>(), puntas = new List<Transform>(), manos = new List<Transform>();
+        bool conExtremos;
 
         Quaternion R(Transform t, float x, float y, float z)
         {
@@ -413,6 +418,12 @@ namespace Argentina1860
             if (a.cuerpo == null || a.cab == null || a.piernas.Contains(null) || a.brazos.Contains(null)) { Debug.LogWarning("AnimPersonaje: faltan huesos en " + raiz.name); return null; }
             foreach (var t in new[] { a.cuerpo, a.torso, a.cab }) a.Guardar(t);
             foreach (var l in new[] { a.piernas, a.rodillas, a.brazos, a.codos }) foreach (var t in l) a.Guardar(t);
+            foreach (var lado in new[] { "R", "L" })
+            {
+                a.pies.Add(Buscar(raiz, "Foot_" + lado)); a.puntas.Add(Buscar(raiz, "Toes_" + lado)); a.manos.Add(Buscar(raiz, "Hand_" + lado));
+            }
+            a.conExtremos = !a.pies.Contains(null) && !a.puntas.Contains(null) && !a.manos.Contains(null);
+            if (a.conExtremos) foreach (var t in a.pies) a.Guardar(t);
             a.aducir = 0.34f;
             a.EnlazarManos(raiz);
             a.IniciarClips(raiz);
@@ -430,10 +441,12 @@ namespace Argentina1860
 
         /// Jinete en movimiento: la pose de Montar con el vaivén del paso. fase: la del caballo; g: 0 quieto o al trote,
         /// 1 al galope (se inclina hacia adelante y acompaña la hamaca); t: tiempo, para la cabeza en reposo.
-        public void Jinete(float fase, float v, float g, float t)
+        /// Con silla (y un modelo con esqueleto) se sienta en el recado, calza los pies en los estribos y toma las riendas, mida lo que mida.
+        public void Jinete(float fase, float v, float g, float t, SillaMontar silla = null, bool lanza = false)
         {
             if (cuerpo == null) return;
             ApagarClips();
+            if (silla != null && silla.asiento != null && conExtremos) { JineteEnSilla(fase, v, g, t, silla, lanza); return; }
             Montar();
             float trote = Mathf.Min(1, v) * (1 - g);
             cuerpo.localPosition = Pos(cuerpo, Mathf.Abs(Mathf.Sin(fase)) * (0.05f * trote + 0.025f * g));
@@ -443,13 +456,79 @@ namespace Argentina1860
             cab.localRotation = R(cab, 0, Mathf.Sin(t * 0.37f) * 0.25f * reposo, 0);
         }
 
-        /// Jinete a la carga con la lanza en ristre: el brazo de la lanza va al frente y estoca (estocada de 0 a 1); el otro sostiene.
-        public void JineteLanza(float fase, float estocada, float t)
+        void JineteEnSilla(float fase, float v, float g, float t, SillaMontar silla, bool lanza)
         {
-            Jinete(fase, 1f, 1f, t);
+            ReposoLimpio();
+            Montar();
+            var frente = raizHuesos.forward; var arriba = raizHuesos.up; var der = raizHuesos.right;
+            float largo = Vector3.Distance(piernas[0].position, rodillas[0].position) + Vector3.Distance(rodillas[0].position, pies[0].position);
+            float k = largo / 0.87f, quieto = 1 - Mathf.Min(1, v), trote = Mathf.Min(1, v) * (1 - g);
+            // tronco: derecho y flojo; al galope se echa adelante y acompaña la hamaca del caballo
+            cuerpo.localRotation = R(cuerpo, 0.02f + 0.10f * g + Mathf.Sin(fase) * 0.04f * g, 0, 0);
+            torso.localRotation = R(torso, 0.05f + 0.12f * g - Mathf.Sin(fase) * 0.04f * g + Mathf.Sin(t * 1.4f) * 0.008f * quieto, 0, 0);
+            cab.localRotation = R(cab, -0.05f - 0.16f * g, Mathf.Sin(t * 0.37f) * 0.25f * quieto, 0);
+            // la cadera se apoya en el recado (y se despega apenas con cada tranco)
+            var cadera = (piernas[0].position + piernas[1].position) * 0.5f;
+            float rebote = Mathf.Abs(Mathf.Sin(fase)) * (0.035f * trote + 0.02f * g);
+            cuerpo.position += silla.asiento.position + arriba * (0.085f * k + rebote) - cadera;
+            // piernas: el pie calzado hasta la mitad en el estribo, punta apenas afuera y talón bajo; la rodilla abraza al caballo
+            var marco = raizHuesos.rotation * Quaternion.Euler(0, 180, 0);
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i == 0 ? 1 : -1;
+                if (Vector3.Dot(piernas[i].position - silla.asiento.position, der) < 0) s = -1; else s = 1;
+                var estribo = silla.estribos[Vector3.Dot(silla.estribos[0].position - silla.asiento.position, der) * s > 0 ? 0 : 1].position;
+                var giro = Quaternion.AngleAxis(s * 14f, arriba) * Quaternion.AngleAxis(-6f, der);
+                var pieRot = giro * marco * huesos[pies[i]].cb;
+                pies[i].rotation = pieRot;
+                var aPunta = puntas[i].position - pies[i].position;
+                var tobillo = estribo + arriba * 0.035f - aPunta * 0.85f;
+                DosHuesos(piernas[i], rodillas[i], pies[i], tobillo, frente + der * (s * 0.42f) + arriba * 0.25f);
+                pies[i].rotation = pieRot;
+            }
+            // manos: una lleva las riendas adelante del recado; la otra descansa en el muslo
+            int libre = 1, rienda = 0;
+            float sr = Mathf.Sign(Vector3.Dot(brazos[rienda].position - silla.asiento.position, der));
+            var tironea = Mathf.Sin(fase) * 0.03f * Mathf.Min(1, v);
+            var palma = manos[rienda].position; DosHuesos(brazos[rienda], codos[rienda], manos[rienda], silla.asiento.position + frente * (0.30f + 0.08f * g + tironea) + arriba * (0.27f + 0.03f * g) + der * (sr * 0.05f), -frente * 0.6f - arriba + der * (sr * 0.45f));
+            if (!lanza)
+            {
+                var muslo = Vector3.Lerp(piernas[libre].position, rodillas[libre].position, 0.62f);
+                DosHuesos(brazos[libre], codos[libre], manos[libre], muslo + arriba * (0.125f * k), -frente * 0.8f - arriba * 0.5f - der * (sr * 0.6f));
+                Mano(libre, PoseMano.Relajada, 0.25f);
+            }
+            Mano(rienda, PoseMano.Puno, 0.1f);
+            silla.mano = Medio(rienda);
+        }
+
+        Transform[] nudillos;
+        /// El nudillo del dedo medio: por ahí salen las riendas del puño.
+        Transform Medio(int i)
+        {
+            if (nudillos == null) nudillos = new[] { Buscar(raizHuesos, "Middle_1_R"), Buscar(raizHuesos, "Middle_1_L") };
+            return nudillos[i] != null ? nudillos[i] : manos[i];
+        }
+
+        /// Dobla una cadena de dos huesos (muslo y pierna, brazo y antebrazo) para que la punta llegue al destino, con la articulación hacia 'polo'.
+        static void DosHuesos(Transform a, Transform b, Transform c, Vector3 destino, Vector3 polo)
+        {
+            float la = Vector3.Distance(a.position, b.position), lb = Vector3.Distance(b.position, c.position);
+            var d = destino - a.position; float dist = Mathf.Clamp(d.magnitude, Mathf.Abs(la - lb) + 0.02f, (la + lb) * 0.995f);
+            var dir = d.normalized; var lado = Vector3.ProjectOnPlane(polo, dir).normalized;
+            float cos = Mathf.Clamp((la * la + dist * dist - lb * lb) / (2 * la * dist), -1, 1);
+            var codo = a.position + (dir * cos + lado * Mathf.Sqrt(1 - cos * cos)) * la;
+            a.rotation = Quaternion.FromToRotation(b.position - a.position, codo - a.position) * a.rotation;
+            b.rotation = Quaternion.FromToRotation(c.position - b.position, a.position + dir * dist - b.position) * b.rotation;
+        }
+
+        /// Jinete a la carga con la lanza en ristre: el brazo de la lanza va al frente y estoca (estocada de 0 a 1); el otro sostiene.
+        public void JineteLanza(float fase, float estocada, float t, SillaMontar silla = null)
+        {
+            Jinete(fase, 1f, 1f, t, silla, true);
             if (brazos.Count < 2) return;
             brazos[1].localRotation = R(brazos[1], -1.25f - estocada * 0.3f, 0, 0.12f);
             codos[1].localRotation = R(codos[1], -0.35f + estocada * 0.35f, 0, 0);
+            if (silla != null && conExtremos) return;   // la otra mano ya lleva las riendas
             brazos[0].localRotation = R(brazos[0], -0.9f, 0, -0.3f);
             codos[0].localRotation = R(codos[0], -1.0f, 0, 0);
         }

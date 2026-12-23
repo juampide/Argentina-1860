@@ -219,7 +219,13 @@ namespace Argentina1860
             faseMont += dt * Mathf.Min(velMont * 2.2f, 15f);
             tMont += dt;
             c.AnimarAndando(faseMont, velMont, dt);
-            modelo.Anim?.Jinete(faseMont, velMont / c.trote, Mathf.InverseLerp(c.trote, c.galope, velMont), tMont);
+        }
+
+        /// El jinete se acomoda cuando el caballo ya se movió y ningún clip puede pisarle la pose.
+        void LateUpdate()
+        {
+            var c = Montura;
+            if (c != null) modelo.Anim?.Jinete(faseMont, velMont / c.trote, Mathf.InverseLerp(c.trote, c.galope, velMont), tMont, c.Silla);
         }
     }
 }

@@ -27,6 +27,8 @@ namespace Argentina1860
 
         const float ESCALA = 0.95f, CERCA = 2.6f;
         Bicho b;
+        /// Asiento, estribos y riendas.
+        public SillaMontar Silla { get; private set; }
         Transform modelo;
         CharacterController cc;
         Transform llamador;
@@ -52,7 +54,9 @@ namespace Argentina1860
             modelo.localRotation = Quaternion.Euler(0, 180, 0);   // el modelo del caballo mira hacia -z
             b = ModelosFauna.Caballo(modelo, pelaje, calcetines);
             b.raiz.localScale = Vector3.one * ESCALA;
-            Recado(b.raiz);
+            ModelosFauna.Ensillar(b);
+            Silla = SillaMontar.Poner(b);      // puntos de apoyo del jinete, y el recado si el caballo no trae uno
+            if (Silla == null) Recado(b.raiz);
             cc = gameObject.AddComponent<CharacterController>();
             cc.center = new Vector3(0, 0.95f, 0); cc.radius = 0.5f; cc.height = 1.9f;
             cc.stepOffset = 0.35f; cc.slopeLimit = 50; cc.skinWidth = 0.05f;
@@ -89,6 +93,7 @@ namespace Argentina1860
 
         public void AlDesmontar()
         {
+            if (Silla != null) Silla.mano = null;
             transform.SetParent(null, true);
             transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
             PonerCapa(0);

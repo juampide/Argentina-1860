@@ -114,6 +114,7 @@ namespace Argentina1860
             cam.orthographicSize = vistaAct;
             transform.position = pos;
             transform.LookAt(mira);
+            if (Application.isPlaying) { var c = Impacto.Corrimiento(vistaAct); transform.position += transform.right * c.x + transform.up * c.y; }   // sacudida al pegar
         }
     }
 }
