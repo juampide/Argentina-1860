@@ -19,7 +19,7 @@ namespace Argentina1860
         public static Oficios Instancia { get; private set; }
 
         /// Hay un panel abierto o el Gallego está pescando, cocinando o descansando: los diálogos y el caballo esperan.
-        public static bool Ocupado => (Instancia != null && Instancia.haciendo != Haciendo.Nada) || Changas.PanelAbierto;
+        public static bool Ocupado => (Instancia != null && Instancia.haciendo != Haciendo.Nada) || Changas.PanelAbierto || MesaTruco.Ocupado;
 
         /// Para tests automáticos: si tiene valor, decide si la tecla de pescar está apretada (reemplaza al teclado).
         public static System.Func<LancePesca, bool> ApretarPrueba;
@@ -839,7 +839,7 @@ namespace Argentina1860
         void OnGUI()
         {
             GUI.matrix = Ui.Matriz;
-            if (!listo || jug == null) return;
+            if (!listo || jug == null || MesaTruco.EnMesa) return;
             Estilos();
 
             Necesidades();

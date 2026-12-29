@@ -1,0 +1,284 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da56abda5bfed1041aa3a17bae80b0fa, type: 3}
+  m_Name: isidro
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.CharlaPersonaje
+  id: isidro
+  saludos:
+  - Buenas, buenas. Pase, que mirar no cuesta nada.
+  - "Buenas, buenas. \xBFViene a comprar o a conversar? Las dos cosas se pueden."
+  saludosVuelta:
+  - "Otra vez por ac\xE1. Eso me gusta. Pase, pase."
+  - "Mire qui\xE9n volvi\xF3. \xBFQu\xE9 anda buscando?"
+  saludoMolesto: "Ah, usted. Diga qu\xE9 quiere, que tengo trabajo."
+  despedida: "Vaya con Dios. Y acu\xE9rdese de d\xF3nde queda el mostrador."
+  despedidaMolesta: "Vaya nom\xE1s. La puerta es la misma por la que entr\xF3."
+  momentos:
+  - id: mostrador
+    opciones:
+    - tono: Amable
+      texto: "Buenas, don Ram\xF3n. \xBFQu\xE9 me recomienda a m\xED, que acabo de llegar?"
+      base: "Lleve yerba, que sin mate ac\xE1 no se conversa con nadie. Hoy est\xE1 a {yerba} pesos."
+      sigue: mate
+      secreto: 0
+      confianza: 1
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "Vaya tienda. \xBFY todo esto se vende, o es de adorno?"
+      base: Todo se vende, amigo. Hasta el banco donde se sienta, si me lo paga bien.
+      sigue: precio
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: "Me han dicho que aqu\xED se paga caro."
+      base: "Caro es no tener d\xF3nde comprar. La carreta viene cuando puede, y el camino lo pagamos todos."
+      sigue: precio
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 1
+      enojo: 1
+  - id: mate
+    opciones:
+    - tono: Amable
+      texto: "\xBFMate? Perdone usted, no s\xE9 qu\xE9 es eso."
+      base: "Yerba con agua caliente, en una calabaza, y se toma con un ca\xF1o de metal. Pasa de mano en mano. No diga gracias hasta que no quiera m\xE1s."
+      sigue: fiado
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: O sea, que venden hierba. En mi pueblo eso lo comen las vacas.
+      base: "R\xEDase tranquilo. En un mes va a estar pidi\xE9ndome otra libra, como todos."
+      sigue: fiado
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: "\xBFY esa yerba es buena, o es la que nadie quiere?"
+      base: "La del Paraguay no llega por la guerra. Esta es del Brasil, m\xE1s amarga, pero limpia. Yo no vendo polvo."
+      sigue: guerra
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 1
+      enojo: 0
+  - id: precio
+    opciones:
+    - tono: Amable
+      texto: "No lo digo por mal, se\xF1or. Es que traigo poco dinero."
+      base: Poco dinero trae todo el mundo. Empiece por la sal, a {sal} pesos, que con sal cualquier carne se come.
+      sigue: fiado
+      secreto: 0
+      confianza: 1
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "\xBFY si me llevo dos cosas, me perdona una?"
+      base: Perdonar, perdona el cura. Yo, si compra seguido, le voy aflojando el precio.
+      sigue: fiado
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: En mi tierra a eso lo llaman abusar.
+      base: "En su tierra habr\xE1 otra pulper\xEDa a la vuelta. Ac\xE1 la m\xE1s cercana queda a un d\xEDa de caballo."
+      sigue: guerra
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 1
+      enojo: 1
+  - id: fiado
+    opciones:
+    - tono: Amable
+      texto: "\xBFMe fiar\xEDa usted algo, hasta que cobre en la estancia?"
+      base: "Todav\xEDa no lo conozco. Trabaje un mes con Anselmo, cumpla, y despu\xE9s abrimos una hoja en la libreta."
+      sigue: libreta
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "Tengo cara de honrado. \xBFEso no vale como moneda?"
+      base: "Cara de honrado ten\xEDa el \xFAltimo que se fue sin pagar. Ac\xE1 se empieza con plata en la mano."
+      sigue: libreta
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: "Seguro que apunta usted de m\xE1s en esa libreta."
+      base: Cuide lo que dice. En esta libreta puede haber mala letra, pero no hay una cuenta falsa.
+      sigue: libreta
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 0
+      enojo: 2
+  - id: libreta
+    opciones:
+    - tono: Amable
+      texto: Debe de conocer usted a todo el pago.
+      base: "Por este mostrador pasan todos, el patr\xF3n y el pe\xF3n. Yo escucho, sirvo y no repito."
+      sigue: tierra
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "\xBFY el juez tambi\xE9n est\xE1 apuntado en la libreta?"
+      base: "De las cuentas ajenas no hablo, amigo. \xBFLe sirvo una ca\xF1a, as\xED se le pasa la curiosidad?"
+      sigue: tierra
+      secreto: 1
+      confianza: 0
+      simpatia: 0
+      respeto: 0
+      enojo: 1
+    - tono: Desconfiado
+      texto: "Ens\xE9\xF1eme qu\xE9 dice ah\xED de los dem\xE1s."
+      base: "Ni aunque me pague. Hoy le muestro la hoja de otro, y ma\xF1ana otro quiere ver la suya."
+      sigue: tierra
+      secreto: 1
+      confianza: 0
+      simpatia: 0
+      respeto: -1
+      enojo: 2
+  - id: guerra
+    opciones:
+    - tono: Amable
+      texto: "\xBFY esa guerra queda cerca de aqu\xED?"
+      base: 'Lejos, en el Paraguay. Pero se siente: se llevan a los hombres y vuelven pocos.'
+      sigue: tierra
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: A usted la guerra le viene bien para subir los precios.
+      base: "Con la guerra vendo m\xE1s caro y vendo menos. Saque la cuenta y d\xEDgame qui\xE9n gana."
+      sigue: fiado
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 1
+      enojo: 0
+    - tono: Desconfiado
+      texto: "\xBFY a los forasteros tambi\xE9n se los llevan a la guerra?"
+      base: "Al que anda sin papeles y sin patr\xF3n lo miran feo. Usted no pierda los papeles."
+      sigue: tierra
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+  - id: tierra
+    opciones:
+    - tono: Amable
+      texto: "Compr\xE9 unas tierras al sur. \xBFSabe usted d\xF3nde quedan?"
+      base: "De t\xEDtulos no entiendo. Al sur del fort\xEDn no llega ni mi carreta. Eso preg\xFAnteselo al juez."
+      sigue: vida
+      secreto: 0
+      confianza: 1
+      simpatia: 0
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "Cuando tenga mi campo, me vender\xE1 usted m\xE1s barato."
+      base: "Cuando tenga su campo le voy a vender m\xE1s, que no es lo mismo. Ojal\xE1 le vaya bien."
+      sigue: vida
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: "\xBFPor qu\xE9 pone esa cara cuando nombro mis tierras?"
+      base: Es la cara que tengo. Yo vendo yerba y sal, de tierras no opino.
+      sigue: vida
+      secreto: 1
+      confianza: 0
+      simpatia: 0
+      respeto: 0
+      enojo: 1
+  - id: vida
+    opciones:
+    - tono: Amable
+      texto: "\xBFY usted lleva mucho tiempo detr\xE1s de ese mostrador?"
+      base: "Doce a\xF1os. Empec\xE9 con dos barriles y una tabla, y dorm\xEDa arriba de la mercader\xEDa."
+      sigue: mostrador
+      secreto: 0
+      confianza: 1
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: "P\xEDcaro"
+      texto: "Se le ve bien comido, don Ram\xF3n. El negocio marcha."
+      base: "Esto no es comida, es cr\xE9dito acumulado. Marcha cuando pagan, y pagan cuando quieren."
+      sigue: mostrador
+      secreto: 0
+      confianza: 0
+      simpatia: 1
+      respeto: 0
+      enojo: 0
+    - tono: Desconfiado
+      texto: Habla usted mucho y dice poco.
+      base: De eso se vive en este oficio. El pulpero que cuenta todo se queda sin clientes.
+      sigue: mostrador
+      secreto: 0
+      confianza: 0
+      simpatia: 0
+      respeto: 1
+      enojo: 0
+  caracter: "Sos don Ram\xF3n Peralta, pulpero de campa\xF1a en la pampa argentina, a\xF1o 1867: gordo, charlat\xE1n, zorro para el negocio, simp\xE1tico mientras le paguen. Le habla a un inmigrante espa\xF1ol reci\xE9n llegado, el Gallego, y lo trata siempre de usted."
+  ejemplos:
+  - pregunta: "\xBFTiene tabaco?"
+    base: "Tengo tabaco negro del Brasil, a siete pesos. Pru\xE9belo sin apuro."
+    respuesta: Tabaco hay, del Brasil y bien negro. Siete pesos, y se fuma despacio.
+  - pregunta: Siete pesos por eso es un robo.
+    base: La carreta tarda, y esa demora la pagamos los dos.
+    respuesta: "\xBFRobo? Robo es lo que tarda la carreta, amigo. Eso lo pago yo primero y usted despu\xE9s."
+  - pregunta: "\xBFQui\xE9n le debe m\xE1s de todo el pago?"
+    base: "Lo que est\xE1 en la libreta se queda en la libreta. \xBFLe sirvo una ca\xF1a?"
+    respuesta: "Ah, no. De la libreta no sale ni un nombre. \xBFUna ca\xF1a, para la curiosidad?"
+  prohibidas:
+  - agencia
+  - estafa
+  - che
+  - vos
+  - "ten\xE9s"
+  - "quer\xE9s"
+  - "pod\xE9s"
+  - "mir\xE1"
+  - dale
+  - ok
+  - okey
+  - boludo
+  - "tel\xE9fono"
+  - "d\xF3lares"
+  - euros

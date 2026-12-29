@@ -7,6 +7,8 @@ namespace Argentina1860
     public partial class Bicho
     {
         public Transform raiz;
+        /// Tiene la cabeza en el pasto (los modelos con animación usan el clip de comer).
+        public bool Pasta;
         public readonly List<Transform> patas = new List<Transform>();
         public readonly List<Transform> alas = new List<Transform>();
         public readonly List<float> basePatas = new List<float>();
@@ -18,7 +20,7 @@ namespace Argentina1860
 
         /// Mueve las patas en diagonal (paso o trote). Con dos patas, alterna.
         public void Bailar(float w)
-        { if (modelo != null) { ActualizarModelo(false); return; }
+        { if (modelo != null) { ActualizarModelo(Pasta); return; }
             if (patas.Count == 4)
             {
                 patas[0].localRotation = Conv.Rot(w, 0, 0); patas[1].localRotation = Conv.Rot(w, 0, 0);

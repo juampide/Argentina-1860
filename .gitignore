@@ -44,3 +44,8 @@ dist/
 # Python (scripts de Blender)
 __pycache__/
 *.pyc
+
+# LLMUnity: librería (1,8 GB, se baja sola al abrir Unity) y modelos de lenguaje
+/Assets/StreamingAssets/LlamaLib-*
+*.gguf
+*.gguf.meta

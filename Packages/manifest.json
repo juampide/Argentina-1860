@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "ai.undream.llm": "https://github.com/undreamai/LLMUnity.git#v3.0.3",
+    "com.ramenvr.autopilot": "file:com.ramenvr.autopilot-1.0.1.tgz",
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
     "com.unity.ai.assistant": "2.22.0-pre.1",
     "com.unity.ai.inference": "2.6.1",

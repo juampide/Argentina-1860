@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 019ad227a4a1147b5ac143c2174def25, type: 3}
+  m_Name: cirilo
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.FichaPersonaje
+  id: cirilo
+  nombre: Cirilo
+  lugar: "Pulper\xEDa, mesa de truco"
+  aspecto:
+    estilo: 3
+    piel: {r: 0.7254902, g: 0.49019608, b: 0.34509805, a: 1}
+    pelo: {r: 0.5529412, g: 0.52156866, b: 0.47058824, a: 1}
+    peinado: 4
+    barba: 0
+    bigote: 0
+    expresion: 0
+    ropa: {r: 0.2901961, g: 0.22745098, b: 0.16470589, a: 1}
+    ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
+    chaleco: {r: 0.18431373, g: 0.22745098, b: 0.33333334, a: 1}
+    pantalon: {r: 0.5411765, g: 0.5176471, b: 0.47058824, a: 1}
+    poncho: {r: 0.24313726, g: 0.2901961, b: 0.3529412, a: 1}
+    ponchoAlHombro: 1
+    sombrero: 0
+    colorSombrero: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
+    baston: 0
+    accesorio: 0
+    escala: 1.0184915
+    contextura: 0.95231324
+    variante: 3
+  modeloBlender: {fileID: 919132149155446097, guid: 7beba272e5b7b0e47b63bef366e3d0e8, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 0.96999997
+    contextura: 0.1
+    panza: 0.3
+    ancho: 0.07632427
+    mandibula: -0.38245997
+    menton: 0.28261283
+    mejillas: -0.21771716
+    pomulos: 0.088971846
+    nariz: 0.30421856
+    narizAncha: 0.42434022
+    cejas: 0.027401486
+    ojos: -0.7011397
+    boca: 0.6863958
+    labios: -0.17691252
+    cambiarPiel: 1
+    piel: {r: 0.65882355, g: 0.4627451, b: 0.3137255, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.5529412, g: 0.52156866, b: 0.47058824, a: 1}
+    barba: 5
+    sombrero: 3
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.47843137, g: 0.26666668, b: 0.21176471, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.23921569, g: 0.22745098, b: 0.20392157, a: 1}
+    cambiarPanuelo: 1
+    panuelo: {r: 0.18431373, g: 0.2901961, b: 0.3529412, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 1
+    colorSombrero: {r: 0.16470589, g: 0.14117648, b: 0.1254902, a: 1}
+  conversacionCine: 0
+  lineas:
+  - ...
+  personalidad: "Tropero retirado, charlat\xE1n y mentiroso: canta sin tener nada y se r\xEDe cuando lo descubren."
+  sabe: 
+  noSabe: 

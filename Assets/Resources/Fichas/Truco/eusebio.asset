@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 019ad227a4a1147b5ac143c2174def25, type: 3}
+  m_Name: eusebio
+  m_EditorClassIdentifier: Argentina1860::Argentina1860.FichaPersonaje
+  id: eusebio
+  nombre: Don Eusebio
+  lugar: "Pulper\xEDa, mesa de truco"
+  aspecto:
+    estilo: 3
+    piel: {r: 0.9411765, g: 0.75686276, b: 0.6039216, a: 1}
+    pelo: {r: 0.8117647, g: 0.78431374, b: 0.7294118, a: 1}
+    peinado: 4
+    barba: 0
+    bigote: 1
+    expresion: 0
+    ropa: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
+    ropa2: {r: 0.95686275, g: 0.93333334, b: 0.8627451, a: 1}
+    chaleco: {r: 0.7529412, g: 0.22352941, b: 0.16862746, a: 1}
+    pantalon: {r: 0.5411765, g: 0.5176471, b: 0.47058824, a: 1}
+    poncho: {r: 0.18431373, g: 0.22745098, b: 0.18039216, a: 1}
+    ponchoAlHombro: 0
+    sombrero: 2
+    colorSombrero: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
+    baston: 0
+    accesorio: 0
+    escala: 1.0020716
+    contextura: 1.0759794
+    variante: 0
+  modeloBlender: {fileID: 919132149155446097, guid: d313bda0ba245d54f9617ee2fae1027b, type: 3}
+  escalaModelo: 1
+  rasgos:
+    usar: 1
+    altura: 0.95
+    contextura: -0.4
+    panza: 0.1
+    ancho: 0.49978507
+    mandibula: -0.058935143
+    menton: 0.37226006
+    mejillas: -0.33603218
+    pomulos: -0.3796004
+    nariz: 0.06054652
+    narizAncha: 0.22475503
+    cejas: 0.33455753
+    ojos: 0.54109
+    boca: -0.30523428
+    labios: -0.1492421
+    cambiarPiel: 1
+    piel: {r: 0.7254902, g: 0.5411765, b: 0.39215687, a: 1}
+    cambiarPelo: 1
+    pelo: {r: 0.8117647, g: 0.78431374, b: 0.7294118, a: 1}
+    barba: 0
+    sombrero: 0
+    sinPanuelo: 0
+    cambiarArriba: 1
+    arriba: {r: 0.42745098, g: 0.39607844, b: 0.32156864, a: 1}
+    cambiarAbajo: 1
+    abajo: {r: 0.2901961, g: 0.26666668, b: 0.21960784, a: 1}
+    cambiarPanuelo: 1
+    panuelo: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarFaja: 0
+    faja: {r: 0.3529412, g: 0.16470589, b: 0.13333334, a: 1}
+    cambiarSombrero: 1
+    colorSombrero: {r: 0.2901961, g: 0.22745098, b: 0.16470589, a: 1}
+  conversacionCine: 0
+  lineas:
+  - ...
+  personalidad: Viejo puestero, tranquilo y derecho. Juega con paciencia y casi nunca miente.
+  sabe: 
+  noSabe: 

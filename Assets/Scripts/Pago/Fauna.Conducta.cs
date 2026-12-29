@@ -58,15 +58,15 @@ namespace Argentina1860
             public readonly List<Animal> m = new List<Animal>();
             public Animal lider;
             public Vector2 casa, campo;
-            public float panico;
-            public Vector2 panicoDe;
+            public float panico, panicoEdad;
+            public Vector2 panicoDe, panicoEn;
             public bool majada, encierre;
             public Perro ovejero;
         }
 
-        class Perro
+        class Perro : Movil
         {
-            public Bicho b; public Vector2 casa; public float x, z, yaw, fase, t, ladrarT, calma;
+            public Bicho b; public Vector2 casa, lugar, meta, cuida; public float fase, paso, t, ladrarT, calma, miedo, enojo, rencor, amistad, oyo, baja;
             public string estado = "echado";
             public Manada majada;
             public Animal persigue;
@@ -186,6 +186,8 @@ namespace Argentina1860
             var b = ModelosFauna.Crear("perro", raiz);
             var pe = new Perro { b = b, casa = casa, x = casa.x, z = casa.y, yaw = Random.value * 6.28f, fase = Random.value * 6, majada = majada, estado = majada != null ? "cuidar" : "echado" };
             Ubicar(b.raiz, pe.x, pe.z, pe.yaw);
+            DarCaracter(pe, "perro", 900 + perros.Count);
+            pe.lugar = Cerquita(Vector2.zero, 3f); pe.t = 5f + Random.value * 20f;
             perros.Add(pe);
             return pe;
         }
@@ -211,7 +213,9 @@ namespace Argentina1860
         float Amenaza(Animal a, Rasgo r, Vector2 jugador, float dJug, out Vector2 desde)
         {
             desde = jugador;
-            float best = a.manso ? dJug / Mathf.Max(0.05f, a.cuidado) : dJug;
+            // el que anda despacio, agachado o quieto asusta menos; con el tiempo se acostumbran a él
+            float impone = Presencia.Impone * a.nervio * (1f - 0.45f * a.confianza);
+            float best = dJug / Mathf.Max(0.05f, impone * (a.manso ? a.cuidado : 1f));
             if (a.esp == "perro") best = 1e9f;
             var pa = new Vector2(a.x, a.z);
             foreach (var pe in perros)
@@ -254,7 +258,7 @@ namespace Argentina1860
             if (a.atkT >= 0f)
             {
                 a.atkT += dt;
-                a.yaw += Ang(ang - a.yaw) * Mathf.Min(1, dt * 10f);
+                GirarA(a, ang, 7f, dt);
                 if (a.atkT < 0.45f) { v = 0f; pitch = 0.12f; }
                 else if (a.atkT < 0.65f)
                 {
@@ -266,7 +270,7 @@ namespace Argentina1860
                     }
                 }
                 else { v = 0f; pitch = -0.02f; }
-                if (dJug > 1.3f && v > 0f) Mover(a, r, ang, v, dt);
+                if (dJug > 1.3f && v > 0f) Mover(a, r, ang, v, dt, true); else a.v = 0f;
                 if (a.atkT >= 1.4f) { a.atkT = -1f; a.pego = false; a.golpeT = 0.3f; }
                 Pose(a, r, v, pitch, dt);
                 return true;
@@ -287,21 +291,32 @@ namespace Argentina1860
             var pa = new Vector2(a.x, a.z);
 
             float dAm = Amenaza(a, r, jug, dJug, out var desde);
+            float real = dAm;
             var mn = a.manada;
-            if (mn != null && mn.panico > 0 && dAm > r.huida * 0.9f) { dAm = r.huida * 0.9f; desde = mn.panicoDe; }
+            // el susto llega por lo que vio, por un ruido o por la manada (que se lo pasa de a uno, como una ola)
+            if (a.susto > 0f) { if (a.sustoEspera > 0f) a.sustoEspera -= dt; else { a.susto -= dt; if (dAm > r.huida * 0.9f) { dAm = r.huida * 0.9f; desde = a.huidaDe; } } }
+            if (mn != null && mn.panico > 0 && dAm > r.huida * 0.9f && mn.panicoEdad > Vector2.Distance(pa, mn.panicoEn) / 14f + a.reflejo) { dAm = r.huida * 0.9f; desde = mn.panicoDe; }
+
+            // se acostumbra de a poco al que anda cerca sin molestar
+            if (dJug < r.alerta && Presencia.Rapidez < 5.5f && dAm > r.huida) a.confianza = Mathf.Min(1f, a.confianza + dt / 90f);
 
             // aves: vuelan si se asustan (y los teros, si alguien se arrima al nido)
             if (r.vuela)
             {
                 bool nido = r.territorial && Vector2.Distance(jug, a.nido) < 35;
-                if (a.vuelo > 0 || dAm < r.huida || nido) { Volar(a, r, desde, jug, nido, dt, t); return; }
+                bool asustada = dAm < r.huida && (a.reaccion += dt) > a.reflejo * 0.8f;
+                if (dAm >= r.huida) a.reaccion = 0f;
+                if (a.vuelo > 0 || asustada || nido) { Volar(a, r, desde, jug, nido, dt, t); return; }
             }
 
-            // huir
-            if (dAm < r.huida)
+            // huir: tarda lo suyo en darse cuenta, y una vez que arranca no para hasta estar bien lejos
+            bool enPeligro = dAm < r.huida * (a.huyendo ? 1.7f : 1f);
+            if (!enPeligro) a.reaccion = 0f; else if (!a.huyendo) a.reaccion += dt * (dAm < r.huida * 0.4f ? 3f : 1f);
+            if (enPeligro && (a.huyendo || a.reaccion > a.reflejo))
             {
-                if (mn != null) { mn.panico = 2.5f; mn.panicoDe = desde; }
-                a.echado = 0; a.escondido = false; a.estado = "huir";
+                if (!a.huyendo) { a.huyendo = true; a.confianza *= 0.6f; }
+                if (real < r.huida) Espantar(mn, pa, desde);
+                a.echado = 0; a.escondido = false; a.estado = "huir"; a.mirarT = 1.5f + a.nervio * 1.8f;
                 Vector2? refugio = null;
                 if (r.cueva) refugio = Cercano(cuevas, pa, 120);
                 else if (r.agua) refugio = Cercano(aguadas, pa, 150);
@@ -312,33 +327,46 @@ namespace Argentina1860
                     if (dr.magnitude < 2.5f) { a.escondido = r.cueva; ang = a.yaw; }
                     else ang = Mathf.Atan2(dr.x, dr.y);
                 }
-                else ang = Mathf.Atan2(pa.x - desde.x, pa.y - desde.y) + a.deriva * 0.6f + (r.zigzag ? Mathf.Sin(t * 2.3f + a.fase) * 0.7f : 0);
-                float v = r.carrera * (dAm < r.huida * 0.5f ? 1 : 0.8f);
+                else
+                {
+                    // para el otro lado, sin desarmar la manada y sin pisarse
+                    var dir = (pa - desde).normalized;
+                    if (mn != null && mn.lider != null && mn.lider != a) { var al = mn.lider.P - pa; if (al.magnitude > 6f) dir += al.normalized * 0.4f; dir += Separar(a) * 0.9f; if (mn.lider.huyendo) dir += new Vector2(Mathf.Sin(mn.lider.yaw), Mathf.Cos(mn.lider.yaw)) * 0.4f; }
+                    ang = Mathf.Atan2(dir.x, dir.y) + a.deriva * 0.35f + (r.zigzag ? Mathf.Sin(t * 1.9f + a.fase) * 0.55f : 0);
+                }
+                float v = r.carrera * (dAm < r.huida * 0.6f ? 1f : 0.8f) * Mix(0.92f, 1.06f, a.reflejo);
                 Mover(a, r, ang, v, dt);
                 Pose(a, r, v, -0.04f, dt);
                 return;
             }
-            if (a.estado == "huir") { a.estado = "pastar"; a.t = 2; }
+            float mirar = Mathf.Atan2(desde.x - pa.x, desde.y - pa.y);
+            if (a.huyendo) { a.huyendo = false; a.reaccion = 0f; a.estado = "alerta"; a.alertaT = 0f; }
+            // ya a salvo: se da vuelta y mira de qué se escapó
+            if (a.mirarT > 0f) { a.mirarT -= dt; a.comiendo = false; if (a.v < 0.6f) GirarA(a, mirar, 2.6f, dt); Pose(a, r, 0, -0.08f, dt); if (a.mirarT <= 0f) { a.estado = "pastar"; a.t = 1f + a.reflejo * 5f; } return; }
 
-            // alerta: levanta la cabeza, mira y, si se acercan más, se aparta al paso
+            // alerta: en la manada vigilan unos pocos; el resto sigue comiendo hasta que la cosa se acerca. Al rato se aburren
             if (dAm < r.alerta)
             {
-                a.echado = Mathf.Max(0, a.echado - dt * 2);
-                a.estado = "alerta";
-                float mirar = Mathf.Atan2(desde.x - pa.x, desde.y - pa.y);
-                if (dAm < (r.huida + r.alerta) * 0.5f)
+                float cerca = Mathf.InverseLerp(r.alerta, r.huida, dAm);
+                bool vigia = mn == null || a.reflejo < 0.34f || a == mn.lider || cerca > 0.45f + 0.4f * a.reflejo;
+                a.alertaT += dt * (Presencia.Rapidez < 0.5f ? 1.4f : cerca > 0.5f ? 0.4f : 1f);
+                float paciencia = 5f + 7f * a.nervio;
+                if (a.alertaT > paciencia * 2.2f) a.alertaT = 0f;
+                if (cerca > 0.5f || (vigia && a.alertaT < paciencia))
                 {
-                    float ang = mirar + Mathf.PI + a.deriva * 0.4f;
-                    Mover(a, r, ang, r.paso * 1.5f, dt);
-                    Pose(a, r, r.paso * 1.5f, -0.05f, dt);
+                    a.echado = Mathf.Max(0, a.echado - dt * 1.2f); a.estado = "alerta"; a.comiendo = false;
+                    if (cerca > 0.55f + 0.3f * a.reflejo && a.alertaT < paciencia * 1.6f)
+                    {
+                        var dir = (pa - desde).normalized + Separar(a) * 0.8f;
+                        Mover(a, r, Mathf.Atan2(dir.x, dir.y) + a.deriva * 0.4f, r.paso * 1.5f, dt);
+                        Pose(a, r, r.paso * 1.5f, -0.05f, dt);
+                    }
+                    else { GirarA(a, mirar, 1.6f, dt); Pose(a, r, 0, -0.08f, dt); }
+                    return;
                 }
-                else
-                {
-                    a.yaw += Ang(mirar - a.yaw) * Mathf.Min(1, dt * 3);
-                    Pose(a, r, 0, -0.08f, dt);
-                }
-                return;
+                if (a.estado == "alerta") { a.estado = "pastar"; a.t = 2f; }
             }
+            else a.alertaT = 0f;
 
             // los que cazan
             if (r.presas != null && (Activo(r) || a.estado == "comer") && Cazar(a, r, dt, t)) return;
@@ -363,20 +391,7 @@ namespace Argentina1860
             // rutina de la manada (decide la líder; el resto la sigue)
             if (mn != null && mn.lider != null && mn.lider != a && !mn.lider.muerto)
             {
-                var lid = mn.lider;
-                var obj = new Vector2(lid.x, lid.z) + Rotar(a.ofs, lid.yaw);
-                float dd = Vector2.Distance(pa, obj);
-                if (dd > 3.5f && !(lid.echado > 0.5f && dd < 8))
-                {
-                    var dv = obj - pa;
-                    float v = Mathf.Min(r.carrera * 0.6f, r.paso * (dd > 12 ? 2.5f : 1.2f));
-                    a.echado = Mathf.Max(0, a.echado - dt * 2);
-                    Mover(a, r, Mathf.Atan2(dv.x, dv.y), v, dt);
-                    Pose(a, r, v, 0, dt);
-                }
-                else if (lid.echado > 0.5f) Echarse(a, r, dt);
-                else if (lid.estado == "beber") { a.estado = "beber"; Pose(a, r, 0, 0.16f, dt); }
-                else { a.estado = "pastar"; Pose(a, r, 0, 0.1f + 0.04f * Mathf.Sin(t * 1.7f + a.fase), dt); }
+                SeguirManada(a, r, mn, dt, t);
                 return;
             }
 
@@ -398,7 +413,7 @@ namespace Argentina1860
                 var w = Cercano(aguadas, pa, 500);
                 if (w.HasValue)
                 {
-                    if (Vector2.Distance(pa, w.Value) < 3) { a.estado = "beber"; Pose(a, r, 0, 0.18f, dt); return; }
+                    if (Vector2.Distance(pa, w.Value) < 3) { a.estado = "beber"; a.comiendo = true; Pose(a, r, 0, 0.18f, dt); return; }
                     IrA(a, r, w.Value, 3, dt, t, false); return;
                 }
             }
@@ -418,7 +433,7 @@ namespace Argentina1860
             if (d.magnitude < llegar)
             {
                 if (echarseAlLlegar) Echarse(a, r, dt);
-                else { a.estado = "pastar"; Pose(a, r, 0, 0.1f + 0.04f * Mathf.Sin(t * 1.7f + a.fase), dt); }
+                else Comer(a, r, dt, t);
                 return;
             }
             a.echado = Mathf.Max(0, a.echado - dt * 2);
@@ -449,7 +464,7 @@ namespace Argentina1860
                     a.tx = centro.x + Mathf.Cos(th) * rr; a.tz = centro.y + Mathf.Sin(th) * rr;
                     a.estado = "caminar"; a.t = 14;
                 }
-                if (r != null) Pose(a, r, 0, 0.1f + 0.04f * Mathf.Sin(t * 1.7f + a.fase), dt);
+                if (r != null && a.estado == "pastar") Comer(a, r, dt, t);
                 return;
             }
             float ddx = a.tx - a.x, ddz = a.tz - a.z, dd = Mathf.Sqrt(ddx * ddx + ddz * ddz);
@@ -478,33 +493,25 @@ namespace Argentina1860
 
         /// Avanza esquivando construcciones; el ganado no se mete en los sembrados (están cerrados con zanja)
         /// y los animales de tierra no se meten al agua.
-        void Mover(Animal a, Rasgo r, float ang, float vel, float dt)
+        void Mover(Animal a, Rasgo r, float ang, float vel, float dt, bool brusco = false)
         {
-            float paso = vel * dt;
-            if (paso <= 0) return;
-            float rr = RCOL.TryGetValue(a.esp, out var rc) ? rc * 0.8f : 0.25f;
-            foreach (var giro in new[] { 0f, 0.6f, -0.6f, 1.3f, -1.3f })
-            {
-                float g = ang + giro;
-                float nx = a.x + Mathf.Sin(g) * paso, nz = a.z + Mathf.Cos(g) * paso;
-                if (!EnMapa(nx, nz)) continue;
-                if (!r.agua && MapaPago.EnAgua(nx, nz)) continue;
-                if (Domestico(a.esp) && (Sembrado.Ocupa(nx, nz) || MapaPago.Uso(nx, nz) == UsoLote.Chacra)) continue;
-                if (!LibreDeObras(nx, nz, Mathf.Max(rr, 0.3f))) continue;
-                a.x = nx; a.z = nz; a.ang = g;
-                a.yaw += Ang(a.ang - a.yaw) * Mathf.Min(1, dt * 6);
-                return;
-            }
-            a.deriva = -a.deriva;
-            a.t = 0;
+            if (vel <= 0) return;
+            Andar(a, ang, vel, r.carrera, Radio(a.esp), dt, brusco);
+            a.ang = a.yaw;
         }
 
         void Pose(Animal a, Rasgo r, float mover, float pitch, float dt)
         {
+            Frenar(a, r.carrera, Radio(a.esp), dt);
+            float v = a.v > 0.08f ? a.v : 0f;
+            a.quietoT = v > 0f ? 0f : a.quietoT + dt;
             a.pitch += ((a.echado > 0.5f ? 0 : pitch) - a.pitch) * Mathf.Min(1, dt * 3);
-            float dy = -r.alto * 0.7f * a.echado + (mover > 0 ? Mathf.Abs(Mathf.Sin(a.fase)) * 0.04f : 0);
-            Ubicar(a.G, a.x, a.z, a.yaw, a.pitch, dy);
-            Bailar(a.m, ref a.fase, a.echado > 0.5f ? 0 : mover, dt);
+            float dy = -r.alto * 0.7f * a.echado + (v > 0 ? Mathf.Abs(Mathf.Sin(a.fase)) * 0.04f : 0);
+            // los modelos con animación bajan la cabeza solos: no hace falta inclinarles el cuerpo
+            bool pasta = a.comiendo && v == 0f && a.echado < 0.3f && (a.estado == "pastar" || a.estado == "beber" || a.estado == "comer");
+            a.m.Pasta = pasta;
+            Ubicar(a.G, a.x, a.z, a.yaw, a.m.modelo != null && pitch > 0f ? 0f : a.pitch, dy);
+            Bailar(a.m, ref a.fase, a.echado > 0.5f ? 0 : v, dt);
         }
 
         // ---------- aves ----------
@@ -595,15 +602,16 @@ namespace Argentina1860
             {
                 // la alcanzó
                 pr.muerto = true; pr.muertoT = 0; pr.estado = "muerto";
-                if (pr.manada != null) { pr.manada.panico = 4; pr.manada.panicoDe = pa; }
+                Espantar(pr.manada, pr.P, pa, 4f);
                 osamentas.Add(pr);
-                a.estado = "comer"; a.comida = a.esp == "puma" ? 45 : 20;
+                a.comiendo = true; a.estado = "comer"; a.comida = a.esp == "puma" ? 45 : 20;
                 return true;
             }
             if (dist > r.caza)
             {
                 a.estado = "acechar";   // agazapado, despacio
-                Mover(a, r, angP, r.paso * 1.1f, dt);
+                bool congela = Mathf.Abs(Ang(Rumbo(pr.P, pa) - pr.yaw)) < 0.7f && dist < r.caza * 1.8f;   // si la presa mira para acá, se queda duro
+                if (!congela) Mover(a, r, angP, r.paso * 1.1f, dt);
                 Pose(a, r, r.paso, 0.08f, dt);
                 Ubicar(a.G, a.x, a.z, a.yaw, a.pitch, -0.08f);
                 return true;
@@ -630,9 +638,10 @@ namespace Argentina1860
         void ActualizarConducta(float dt, Vector2 jug, float t)
         {
             float h = Ambiente.Hora;
+            Escuchar();
             foreach (var m in manadas)
             {
-                m.panico = Mathf.Max(0, m.panico - dt);
+                m.panico = Mathf.Max(0, m.panico - dt); m.panicoEdad += dt;
                 if (m.majada) m.encierre = h >= 18.4f || h < 6.5f;   // a la caída del sol vuelven al corral
                 if (m.lider == null || m.lider.muerto) foreach (var b in m.m) if (!b.muerto) { m.lider = b; break; }
             }
@@ -651,64 +660,6 @@ namespace Argentina1860
             }
 
             foreach (var pe in perros) Perrear(pe, jug, dt, t);
-        }
-
-        void Perrear(Perro pe, Vector2 jug, float dt, float t)
-        {
-            var pp = new Vector2(pe.x, pe.z);
-            float dJ = Vector2.Distance(pp, jug);
-            bool cerca = dJ < 150;
-            Activo(pe.b.raiz, cerca);
-            if (!cerca) return;
-            pe.calma = Mathf.Max(0, pe.calma - dt);
-
-            // ¿zorro o puma rondando? los corre
-            if (pe.persigue == null || pe.persigue.escondido || Vector2.Distance(pp, new Vector2(pe.persigue.x, pe.persigue.z)) > 80)
-            {
-                pe.persigue = null;
-                foreach (var a in animales)
-                    if ((a.esp == "zorro" || a.esp == "puma") && !a.escondido && Vector2.Distance(pe.casa, new Vector2(a.x, a.z)) < 70) { pe.persigue = a; break; }
-            }
-            Vector2 obj; float vel; bool ladra = false;
-            if (pe.persigue != null) { obj = new Vector2(pe.persigue.x, pe.persigue.z); vel = 8; ladra = true; pe.estado = "correr"; }
-            else if (pe.majada != null) Ovejero(pe, out obj, out vel);
-            else
-            {
-                // perro de la casa: sale a ladrarle al que llega, después se vuelve a echar
-                bool llega = Vector2.Distance(jug, pe.casa) < 40;
-                if (llega && pe.calma <= 0 && pe.estado != "ladrar") { pe.estado = "ladrar"; pe.ladrarT = 8 + Random.value * 6; }
-                if (!llega && pe.estado == "ladrar") pe.estado = "volver";
-                if (pe.estado == "ladrar")
-                {
-                    pe.ladrarT -= dt;
-                    if (pe.ladrarT <= 0) { pe.estado = "volver"; pe.calma = 40; }
-                    var lejos = (pp - jug).normalized;
-                    obj = jug + lejos * 4.5f; vel = 6; ladra = true;
-                }
-                else
-                {
-                    if (Vector2.Distance(pp, pe.casa) > 3) { obj = pe.casa; vel = 2.2f; pe.estado = "volver"; }
-                    else { obj = pp; vel = 0; pe.estado = "echado"; }
-                }
-            }
-            var d = obj - pp;
-            float dist = d.magnitude;
-            float mover = 0;
-            if (dist > 1 && vel > 0)
-            {
-                float paso = Mathf.Min(dist, vel * dt);
-                float nx = pe.x + d.x / dist * paso, nz = pe.z + d.y / dist * paso;
-                if (LibreDeObras(nx, nz, 0.3f) && !MapaPago.EnAgua(nx, nz)) { pe.x = nx; pe.z = nz; mover = vel; }
-                pe.yaw += Ang(Mathf.Atan2(d.x, d.y) - pe.yaw) * Mathf.Min(1, dt * 6);
-            }
-            else if (ladra)
-                pe.yaw += Ang(Mathf.Atan2(jug.x - pe.x, jug.y - pe.z) - pe.yaw) * Mathf.Min(1, dt * 6);
-            // ladrido: saltitos con las patas delanteras
-            float salto = ladra && mover == 0 ? Mathf.Max(0, Mathf.Sin(t * 9 + pe.fase)) * 0.12f : 0;
-            bool echado = pe.estado == "echado" || (pe.estado == "cuidar" && mover == 0);
-            Ubicar(pe.b.raiz, pe.x, pe.z, pe.yaw, ladra ? -0.15f * salto * 6 : 0, echado ? -0.2f : salto);
-            float w = mover > 0 ? Mathf.Sin(pe.fase += dt * (mover * 2.4f + 3)) * (mover > 4 ? 0.9f : 0.5f) : 0;
-            pe.b.Bailar(w);
         }
 
         /// Lejos del jugador la majada no se dibuja ni se anima, pero igual va y viene del corral al campo.
@@ -732,7 +683,7 @@ namespace Argentina1860
             var cen = Vector2.zero; int n = 0; float rad = 0;
             foreach (var o in m.m) if (!o.muerto) { cen += new Vector2(o.x, o.z); n++; }
             if (n == 0) { obj = m.casa; vel = 2; return; }
-            cen /= n;
+            cen /= n; pe.cuida = cen;
             foreach (var o in m.m) if (!o.muerto) rad = Mathf.Max(rad, Vector2.Distance(cen, new Vector2(o.x, o.z)));
             if (m.encierre && Vector2.Distance(cen, m.casa) > 8)
             {

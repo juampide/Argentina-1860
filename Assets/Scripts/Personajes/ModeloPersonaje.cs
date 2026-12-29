@@ -39,6 +39,15 @@ namespace Argentina1860
             Anim = ConstructorPersonaje.Construir(raiz, AspectoActual, Registrar);
         }
 
+        /// La silueta clara detrás de los edificios es solo del protagonista: los demás se dibujan en la capa Gente, que lo tapa sin dejar silueta.
+        /// Solo cambian las piezas dibujadas; el objeto con el collider sigue en Personaje.
+        protected override void AlGenerar()
+        {
+            int gente = LayerMask.NameToLayer("Gente");
+            if (gente < 0 || gameObject.layer != LayerMask.NameToLayer("Personaje") || GetComponentInParent<ControlJugador>(true) != null) return;
+            foreach (Transform c in transform) if (c.name == NOMBRE_GENERADO) ArcoCampo.PonerCapa(c, gente);
+        }
+
         protected override void OnDisable()
         {
             base.OnDisable();

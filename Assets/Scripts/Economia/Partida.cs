@@ -71,6 +71,7 @@ namespace Argentina1860
             avisoHambre = avisoCansancio = 0;
             Horas = 0; agotado.Clear(); usos.Clear();
             Changas.Reiniciar();
+            MesaTruco.Reiniciar();
         }
 
         // ---------- cosas del mundo que se gastan y vuelven ----------

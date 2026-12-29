@@ -91,10 +91,10 @@ namespace Argentina1860
         };
         static readonly Dictionary<string, float> RCOL = new Dictionary<string, float> { ["vaca"] = 0.95f, ["venado"] = 0.55f, ["nandu"] = 0.5f, ["carpincho"] = 0.5f, ["puma"] = 0.5f };
 
-        class Animal
+        class Animal : Movil
         {
             public string esp; public Esp sp; public Bicho m;
-            public float x, z, hx, hz, t, ang, yaw, pitch, fase, deriva, tx, tz;
+            public float hx, hz, t, ang, pitch, fase, deriva, tx, tz;
             public string estado = "pastar";
             public bool arreo, corral, salio;
             public List<Vector2> ruta;
@@ -108,6 +108,9 @@ namespace Argentina1860
             public float muertoT;
             public Animal presa;
             public Vector2 huidaDe;
+            // instinto (Fauna.Instinto.cs)
+            public float confianza, susto, sustoEspera, reaccion, mirarT, alertaT, cabezaT, quietoT;
+            public bool huyendo, comiendo = true, siguiendo;
         }
 
         readonly List<Animal> animales = new List<Animal>();
@@ -119,6 +122,7 @@ namespace Argentina1860
             if (RCOL.TryGetValue(esp, out var r)) Capsula(a.G, r);
             a.G.localScale = Vector3.one * escala;
             Ubicar(a.G, x, z, a.ang);
+            DarCaracter(a, esp, animales.Count);
             animales.Add(a);
             return a;
         }
@@ -132,11 +136,11 @@ namespace Argentina1860
         // ---------- caballos ----------
         class Zona { public float x0, x1, z0, z1; public Vector2 puerta, adentro, afuera; }
 
-        class Caballo
+        class Caballo : Movil
         {
-            public Bicho c; public float x, z, hx, hz, ang, yaw, t, fase, pasto, marcha, salidaT, radio = 14, tx, tz;
+            public Bicho c; public Vector2 sustoDe; public float susto, atento; public float hx, hz, ang, t, fase, pasto, marcha, salidaT, radio = 14, tx, tz;
             public string tipo = "libre", estado = "pastar";
-            public Zona zona; public List<Vector2> ruta; public bool fuera, volviendo;
+            public Zona zona; public List<Vector2> ruta; public bool fuera, volviendo; public float trabado;
         }
 
         readonly List<Caballo> caballos = new List<Caballo>();
@@ -276,6 +280,7 @@ namespace Argentina1860
                 h.t = Rnd() * 6; h.fase = Rnd() * 20;
                 Ubicar(b.raiz, x, z, rot);
                 if (tipo == "atado") ModelosFauna.Ensillar(b, true);
+                DarCaracter(h, "caballo", 500 + caballos.Count); h.domestico = tipo == "libre";
                 caballos.Add(h);
                 return h;
             }
@@ -691,10 +696,11 @@ namespace Argentina1860
         string PasoA(Caballo h, float tx, float tz, float vel, float dt)
         {
             float dx = tx - h.x, dz = tz - h.z;
-            if (Mathf.Sqrt(dx * dx + dz * dz) < 0.9f) return "llego";
-            float ang = Mathf.Atan2(dx, dz), nx = h.x + Mathf.Sin(ang) * vel * dt, nz = h.z + Mathf.Cos(ang) * vel * dt;
-            if (!EnMapa(nx, nz) || !Libre(nx, nz, 0.75f, h.c.raiz)) return "bloq";
-            h.x = nx; h.z = nz; h.ang = ang;
+            if (Mathf.Sqrt(dx * dx + dz * dz) < 1.1f) { h.trabado = 0f; return "llego"; }
+            Andar(h, Mathf.Atan2(dx, dz), vel, 8f, 0.75f, dt);
+            h.ang = h.yaw;
+            h.trabado = h.v < 0.2f ? h.trabado + dt : 0f;
+            if (h.trabado > 2.5f) { h.trabado = 0f; return "bloq"; }
             return "ok";
         }
 
@@ -725,7 +731,8 @@ namespace Argentina1860
                 if (d > 130) continue;
                 h.t -= dt;
                 bool anda = false; float objPasto = 0;
-                if (h.tipo == "atado") objPasto = Mathf.Sin(t * 0.12f + h.fase) > 0.55f ? 0.45f : 0;
+                if (Recelar(h, p, d, dt, out var corre, out var ps)) { anda = corre; objPasto = ps; }
+                else if (h.tipo == "atado") objPasto = d < 7f ? 0f : Mathf.Sin(t * 0.12f + h.fase) > 0.55f ? 0.45f : 0;
                 else if (h.estado == "pastar")
                 {
                     objPasto = Mathf.Sin(t * 0.3f + h.fase) > 0.85f ? 0.1f : 1;
@@ -758,9 +765,10 @@ namespace Argentina1860
                     if (h.t <= 0 && h.ruta == null) { h.estado = "pastar"; h.t = 3; }
                 }
                 h.pasto += (objPasto - h.pasto) * Mathf.Min(1, dt * 1.6f);
-                h.yaw += Ang(h.ang - h.yaw) * Mathf.Min(1, dt * 4);
+                if (h.tipo != "atado") Frenar(h, 8f, 0.75f, dt);
+                if (h.v > 0.1f) anda = true;
                 Ubicar(h.c.raiz, h.x, h.z, h.yaw, 0, anda ? Mathf.Abs(Mathf.Sin(h.marcha * 2)) * 0.03f : 0);
-                if (anda) h.marcha += dt * 5.5f;
+                if (anda) h.marcha += dt * (3f + h.v * 1.8f);
                 h.c.Andar(h.marcha, anda ? 0.45f : 0);
                 h.c.AnimarCaballo(h.fase + t, h.pasto, anda);
             }

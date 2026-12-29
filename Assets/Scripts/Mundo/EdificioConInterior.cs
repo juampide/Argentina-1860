@@ -21,6 +21,8 @@ namespace Argentina1860
         protected abstract bool Dentro(float lx, float lz);
 
         public bool JugadorAdentro { get; private set; }
+        /// La cámara está adentro con el jugador (mesa de truco): paredes y techo enteros, como se ve un cuarto de verdad.
+        public static bool CamaraAdentro;
         ControlJugador jugador;
         CamaraIsometrica camara;
 
@@ -34,6 +36,21 @@ namespace Argentina1860
         {
             paredes.Clear();
             ocultar.Clear();
+        }
+
+        static readonly List<EdificioConInterior> todos = new List<EdificioConInterior>();
+        protected override void OnEnable() { base.OnEnable(); if (!todos.Contains(this)) todos.Add(this); }
+        protected override void OnDisable() { base.OnDisable(); todos.Remove(this); }
+        /// ¿Ese lugar está bajo un techo que el jugador ve desde afuera? (no se muestran nombres a través del techo)
+        public static bool BajoTecho(Vector3 mundo)
+        {
+            foreach (var e in todos)
+            {
+                if (e == null || e.JugadorAdentro) continue;
+                var l = e.transform.InverseTransformPoint(mundo);
+                if (Mathf.Abs(l.x) < e.Ancho / 2 && Mathf.Abs(l.z) < e.Largo / 2) return true;
+            }
+            return false;
         }
 
         void Update()
@@ -50,6 +67,7 @@ namespace Argentina1860
             float lx = dx * c - dz * s, lz = dx * s + dz * c;
             bool dentro = Dentro(lx, lz);
             JugadorAdentro = dentro;
+            if (CamaraAdentro) dentro = false;
             float yaw = camara != null ? camara.YawVis : Mathf.PI * 0.75f;
             float cx = Mathf.Cos(yaw), cz = Mathf.Sin(yaw);
             foreach (var w in paredes)

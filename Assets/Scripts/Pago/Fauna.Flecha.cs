@@ -20,16 +20,19 @@ namespace Argentina1860
         }
 
         /// Cuando matan a un animal, los de su manada (o de su especie, cerca) se ponen furiosos y embisten a quien fue. Las aves que vuelan no.
+        static readonly string[] BRAVOS = { "vaca", "puma", "carpincho", "nandu" };
         void EnfurecerManada(Animal muerto)
         {
-            var c = new Vector2(muerto.x, muerto.z);
+            // solo pelean los que en la vida real se plantan (y no más de tres); venados, ovejas y bichos chicos disparan
+            var c = new Vector2(muerto.x, muerto.z); int van = 0;
+            Sucesos.Avisar(TipoSuceso.Animal, muerto.G.position, Presencia.Pos, muerto.G);
             foreach (var o in animales)
             {
                 if (o == muerto || o.muerto || o.escondido || o.vuelo > 0 || o.G == null) continue;
-                if (RASGOS.TryGetValue(o.esp, out var r) && r.vuela) continue;
+                if (System.Array.IndexOf(BRAVOS, o.esp) < 0 || van >= 3) continue;
                 bool mismaManada = muerto.manada != null && o.manada == muerto.manada;
                 bool cerca = o.esp == muerto.esp && Vector2.Distance(new Vector2(o.x, o.z), c) < 32f;
-                if (mismaManada || cerca) o.furia = 30f;
+                if (mismaManada || cerca) { o.furia = 30f; van++; }
             }
         }
         public bool CadaverCerca(Vector3 p, float r, out string especie, bool faenar = false)
@@ -81,14 +84,15 @@ namespace Argentina1860
                     {
                         // herido pero vivo: sangra, la manada se alborota y él mismo embiste (si no vuela)
                         Polvora.Sangre(p, dir, new Vector3(p.x, Terreno.Altura(p) + 0.05f, p.z));
-                        if (an.manada != null) { an.manada.panico = 3; an.manada.panicoDe = new Vector2(a.x, -a.z); }
+                        Espantar(an.manada, an.P, new Vector2(a.x, -a.z), 3f);
                         EnfurecerManada(an); an.m.Golpeado();
-                        if (!(RASGOS.TryGetValue(an.esp, out var rg) && rg.vuela)) an.furia = 30f;
+                        if (System.Array.IndexOf(BRAVOS, an.esp) >= 0) an.furia = 30f;
+                        else { an.susto = 6f; an.sustoEspera = 0f; an.huidaDe = new Vector2(a.x, -a.z); an.confianza = 0f; }
                         punto = p;
                         return an.G;
                     }
                     an.muerto = true; an.muertoT = 0; an.estado = "muerto";
-                    if (an.manada != null) { an.manada.panico = 4; an.manada.panicoDe = new Vector2(a.x, -a.z); }
+                    Espantar(an.manada, an.P, new Vector2(a.x, -a.z), 4f);
                     osamentas.Add(an);
                     EnfurecerManada(an);   // la manada defiende al que cayó
                     Polvora.Sangre(p, dir, new Vector3(p.x, Terreno.Altura(p) + 0.05f, p.z));

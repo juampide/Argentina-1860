@@ -38,6 +38,14 @@ namespace Argentina1860
             ["Triste"] = new[] { ("Brow_Raise_Inner_*", 0.85f), ("Mouth_Frown_*", 0.55f), ("Eye_Blink_*", 0.15f) },
             ["CejasArriba"] = new[] { ("Brow_Raise_Inner_*", 0.7f), ("Brow_Raise_Outer_*", 0.8f), ("Eye_Wide_*", 0.3f) },
             ["Mueca"] = new[] { ("Mouth_Smile_R", 0.5f), ("Brow_Raise_Outer_L", 0.4f) },
+            // actuadas (Actuar): las usa la mesa de truco
+            ["Sonrisa"] = new[] { ("Mouth_Smile_*", 1f), ("V_Wide", 0.7f), ("Mouth_Open/Jaw_Open", 0.16f), ("Cheek_Raise_*", 0.8f), ("Eye_Squint_*", 0.45f), ("Brow_Raise_Outer_*", 0.35f) },
+            ["Risa"] = new[] { ("Mouth_Smile_*", 1f), ("Cheek_Raise_*", 1f), ("Eye_Squint_*", 0.8f), ("Mouth_Open/Jaw_Open", 0.5f) },
+            ["Ceja"] = new[] { ("Brow_Raise_Outer_L", 1f), ("Brow_Raise_Inner_L", 0.8f), ("Brow_Drop_R", 0.5f), ("Eye_Squint_R", 0.4f) },
+            ["Entrecierra"] = new[] { ("Eye_Squint_*", 0.9f), ("Brow_Drop_*", 0.6f), ("Eye_Blink_*", 0.18f) },
+            ["OjosCerrados"] = new[] { ("Eye_Blink_*", 1f), ("Brow_Raise_Inner_*", 0.3f) },
+            ["Asombro"] = new[] { ("Brow_Raise_Inner_*", 1f), ("Brow_Raise_Outer_*", 1f), ("Eye_Wide_*", 0.9f), ("Mouth_Open/Jaw_Open", 0.18f) },
+            ["Desprecio"] = new[] { ("Nose_Sneer_*", 0.8f), ("Mouth_Frown_*", 0.8f), ("Brow_Drop_*", 0.5f), ("Eye_Squint_*", 0.4f) },
         };
 
         static HashSet<string> usadas;
@@ -116,6 +124,10 @@ namespace Argentina1860
         }
 
         public void Poner(Expresion e) { gestoBase = e; }
+
+        string actuada; float fuerzaActuada, finActuada = -100f;
+        /// Una cara puesta desde afuera (un nombre de CC). Tapa el gesto de la ficha y el del texto mientras se la siga pidiendo; null la suelta.
+        public void Actuar(string forma, float fuerza, float seg) { if (forma == null || seg <= 0) { actuada = null; return; } actuada = forma; fuerzaActuada = fuerza; finActuada = Time.time + seg; }
 
         // ---------------- habla ----------------
 
@@ -258,6 +270,8 @@ namespace Argentina1860
                 Objetivo(mueca.forma, mueca.fuerza * Mathf.SmoothStep(0, 1, Mathf.Min(1f, resto * 3f)) );
                 if (!string.IsNullOrEmpty(mueca.forma)) objetivos[gestoBase.ToString()] = 0f;     // la mueca reemplaza al gesto base mientras dura
             }
+
+            if (actuada != null && t < finActuada) { objetivos.Clear(); Objetivo(actuada, fuerzaActuada); }
 
             // boca: mandíbula (Hablar) + labios (O, I)
             Objetivo("Hablar", a * 0.9f);

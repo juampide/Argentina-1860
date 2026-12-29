@@ -1,5 +1,14 @@
 {
   "dependencies": {
+    "ai.undream.llm": {
+      "version": "https://github.com/undreamai/LLMUnity.git#v3.0.3",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.0.2"
+      },
+      "hash": "9931a9ea46906b1f43adaf9498c05ccf227b5d0b"
+    },
     "com.coplaydev.unity-mcp": {
       "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
       "depth": 0,
@@ -16,6 +25,14 @@
         "com.unity.test-framework": "1.1.31"
       },
       "hash": "aa5fc638d623f56178d50329d9ad8c541a57fe66"
+    },
+    "com.ramenvr.autopilot": {
+      "version": "file:com.ramenvr.autopilot-1.0.1.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.unity.nuget.mono-cecil": "1.11.6"
+      }
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

@@ -29,6 +29,7 @@ namespace Argentina1860
             public ModeloPersonaje modelo;
             public float fase, gesto, ritmoGesto, mira;
             public int vueltas;
+            public bool corre;             // se va apurado de una pelea
         }
 
         readonly List<Comensal> gente = new List<Comensal>();
@@ -76,6 +77,7 @@ namespace Argentina1860
 
             CocineroEnPuesto = activa && reloj - desdeQueEmpezo > 0.5f;
             float dt = Time.deltaTime;
+            Alarma(f.transform.position);
             foreach (var c in gente)
             {
                 switch (c.estado)
@@ -97,6 +99,24 @@ namespace Argentina1860
                         break;
                 }
             }
+        }
+
+        int visto = -1;
+        /// Hieren o matan a alguien cerca: largan todo y se van a sus casas; vuelven recién a la hora y pico.
+        void Alarma(Vector3 fuego)
+        {
+            if (visto < 0) visto = Sucesos.Ultimo;
+            if (visto == Sucesos.Ultimo) return;
+            foreach (var s in Sucesos.Lista)
+            {
+                if (s.id <= visto || (s.tipo != TipoSuceso.Herida && s.tipo != TipoSuceso.Muerte) || Plano(s.pos - fuego).magnitude > 32f) continue;
+                foreach (var c in gente)
+                {
+                    c.corre = true; c.salir = false; c.demora = reloj + 1.2f + (float)rnd.NextDouble() * 0.5f;
+                    if (c.estado == Estado.Yendo || c.estado == Estado.EnLaRonda) c.estado = Estado.Volviendo;
+                }
+            }
+            visto = Sucesos.Ultimo;
         }
 
         // ---------- quiénes son y de dónde vienen ----------
@@ -187,6 +207,7 @@ namespace Argentina1860
             c.go.SetActive(true);
             // al desactivarse el modelo suelta sus mallas: si vuelve a salir de la casa, se rearma
             if (c.vueltas++ > 0 && !c.modelo.Generado) c.modelo.Regenerar();
+            c.corre = false;
             c.estado = sentado ? Estado.EnLaRonda : Estado.Yendo;
         }
 
@@ -205,13 +226,13 @@ namespace Argentina1860
             float tramo = d.magnitude;
             if (tramo < 0.01f) return true;
             dist = tramo;
-            var paso = d / dist * Mathf.Min(dist, VELOCIDAD * dt);
+            var paso = d / dist * Mathf.Min(dist, (c.corre ? 1.6f : VELOCIDAD) * dt);
             var p = t.position + paso;
             p.y = Suelo(p);
             t.position = p;
             t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(d), Mathf.Min(1, dt * 6));
             c.fase += dt * 6.5f;
-            c.modelo.Anim?.Animar(c.fase, 0.85f);
+            c.modelo.Anim?.Animar(c.fase, c.corre ? 1f : 0.85f);
             return false;
         }
 

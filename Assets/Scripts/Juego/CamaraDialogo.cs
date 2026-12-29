@@ -248,7 +248,7 @@ namespace Argentina1860
                 contraluz.color = new Color(1f, 0.80f, 0.58f);
                 contraluz.intensity = 0.7f;
                 contraluz.shadows = LightShadows.None;
-                int m = LayerMask.GetMask("Personaje");
+                int m = LayerMask.GetMask("Personaje", "Gente");
                 contraluz.cullingMask = m != 0 ? m : ~0;
             }
             contraluz.enabled = true;

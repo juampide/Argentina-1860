@@ -63,6 +63,9 @@ namespace Argentina1860
             ConstruirMapa();
         }
 
+        /// Suma un personaje que se creó después de arrancar (los timberos).
+        public void Sumar(NPC n) { if (n != null && Array.IndexOf(npcs, n) < 0) npcs = npcs.Append(n).ToArray(); }
+
         // ---------- avisos ----------
         float avisoBordeT;
 
@@ -132,6 +135,8 @@ namespace Argentina1860
             if (mision.HasValue) return mision.Value;
             var changa = Changas.Instancia != null ? Changas.Instancia.Dialogo(n) : null;   // cobrar o seguir un jornal
             if (changa.HasValue) return changa.Value;
+            var truco = MesaTruco.Instancia != null ? MesaTruco.Instancia.Dialogo(n) : null;   // los timberos de la pulpería
+            if (truco.HasValue) return truco.Value;
             string id = n.Ficha != null ? n.Ficha.id : "";
             if (id == "fermin" && fauna != null)
             {
@@ -182,10 +187,15 @@ namespace Argentina1860
             }
             if (id == "isidro")
             {
+                var robo = CierreNocturno.Instancia != null && Abierto(n) ? CierreNocturno.Instancia.Novedad() : null;
+                if (robo != null) return (robo, null);
+                if (!Abierto(n)) return (new[] { "Ya cerré, Gallego. Mañana, con el sol, abro de nuevo." }, null);
+                bool conOpciones = CharlaPersonaje.De(id) != null;
+                if (conOpciones && pulperiaVista) return (new string[0], () => Charlar(n));
                 var l = pulperiaVista
                     ? new[] { "Pase, pase. Mire cómo anda la yerba hoy." }
                     : new[] { "Buenas, buenas. Tengo yerba, tabaco, caña, tela y sal, para el que pesca, anzuelos, línea y achuras, y para el fuego, hachas, yesqueros y leña. El pescado y la leña también se los compro. Los precios cambian según llegue o no la carreta.", "Yo le vendo un poco más caro de lo que le compro, así vivo. Pero el que sabe tratar, se va ganando mejor precio. Mire, mire." };
-                return (l, () => { pulperiaVista = true; AbrirTienda(); });
+                return (l, () => { pulperiaVista = true; if (!conOpciones || !Charlar(n)) AbrirTienda(); });
             }
             return ConRecetas(id, n.Lineas);
         }
@@ -202,10 +212,10 @@ namespace Argentina1860
         /// Abre un diálogo con el personaje (también sirve para disparar diálogos desde misiones o eventos).
         public void Hablar(NPC n)
         {
-            if (n != null && hablando == null) Abrir(n);
+            if (n != null && hablando == null && charla == null) Abrir(n);
         }
 
-        public bool EnDialogo => hablando != null;
+        public bool EnDialogo => hablando != null || charla != null;
 
         /// Abre un diálogo con estas líneas, en vez de las del personaje (por ejemplo, lo que dice al dar un trabajo).
         public void Decirle(NPC n, string[] l, Action fin)
@@ -214,7 +224,73 @@ namespace Argentina1860
             Abrir(n, (l, fin));
         }
 
-        void Abrir(NPC n) => Abrir(n, Dialogo(n));
+        void Abrir(NPC n)
+        {
+            var d = Dialogo(n);
+            if (d.l.Length == 0 && d.fin != null) d.fin();   // sin líneas: va directo a la charla con opciones
+            else Abrir(n, d);
+        }
+
+        // ---------- charla con opciones (Docs/guion/charla-ia.md) ----------
+        Charla charla;
+        NPC enCharla;
+
+        /// La charla con opciones abierta, o null. Público para poder probarla desde el editor: Charla.Elegir(0 a 3).
+        public Charla CharlaAbierta => charla;
+
+        /// Abre la charla con opciones del personaje. Devuelve false si no tiene una (Assets/Resources/Charlas).
+        public bool Charlar(NPC n)
+        {
+            var datos = n != null && n.Ficha != null ? CharlaPersonaje.De(n.Ficha.id) : null;
+            if (datos == null || hablando != null || charla != null) return false;
+            enCharla = n;
+            charla = new Charla(datos, Relacion.Con(n.Ficha.id), id => { var b = mercado?.PorId(id); return b != null ? mercado.Compra(b, NivelComercio) : 0; });
+            var cara = n.GetComponentInChildren<CaraBlender>();
+            if (cara != null) charla.AlHablar = cara.Hablar;
+            jugador.Bloqueado = true;
+            if (camara != null)
+            {
+                // más cerca que en un diálogo común, y corrida hacia la cámara: los dos quedan arriba y las opciones no los tapan
+                var haciaCamara = -camara.transform.forward; haciaCamara.y = 0;
+                camara.VistaForzada = 4f;
+                camara.FocoForzado = (jugador.transform.position + n.transform.position) / 2 + haciaCamara.normalized * 1.1f;
+            }
+            return true;
+        }
+
+        /// Cierra la charla; con <paramref name="aLaTienda"/>, abre la pulpería.
+        public void CerrarCharla(bool aLaTienda = false)
+        {
+            if (charla == null) return;
+            charla = null;
+            enCharla = null;
+            Liberar();
+            if (aLaTienda) AbrirTienda();
+        }
+
+        void ActualizarCharla(float dt, Func<Key, bool> tecla)
+        {
+            jugador.MirarA(enCharla.transform.position);
+            charla.Actualizar(dt);
+            if (charla.Estado == Charla.Fase.Terminada) { CerrarCharla(); return; }
+            if (charla.Estado == Charla.Fase.SeDespide) { if (tecla(Key.E) || tecla(Key.Space) || tecla(Key.Enter)) charla.Cerrar(); return; }
+            if (charla.Estado != Charla.Fase.Elige) return;
+            for (int i = 0; i < 4; i++) if (Teclas.Numero(i + 1)) { charla.Elegir(i); return; }
+            if (tecla(Key.Escape)) charla.Elegir(3);
+            else if (tecla(Key.T) && TieneTienda(enCharla)) CerrarCharla(aLaTienda: true);
+        }
+
+        static bool TieneTienda(NPC n) => n != null && n.Ficha != null && n.Ficha.id == "isidro" && Abierto(n);
+        /// El local tiene horario (Rutinas.cs): de noche no vende.
+        static bool Abierto(NPC n) => Rutina.De(n.Ficha.id).Abierto(Ambiente.Hora);
+
+        /// Un rato antes de llegar al personaje se carga la IA, para que esté lista al hablarle.
+        void PrepararVoz(Vector3 p)
+        {
+            if (Voz.Motor == null || Voz.Apagada) return;
+            foreach (var n in npcs)
+                if (n != null && n.Ficha != null && (n.transform.position - p).sqrMagnitude < 45 * 45 && CharlaPersonaje.De(n.Ficha.id) != null) { Voz.Motor.Preparar(); return; }
+        }
 
         void Abrir(NPC n, (string[] l, Action fin) d)
         {
@@ -424,14 +500,17 @@ namespace Argentina1860
             mercado?.Actualizar(dt);
             if (jugador == null) return;
             var p = jugador.transform.position;
-            foreach (var n in npcs) if (n != null) n.Actualizar(dt, p);
+            Presencia.Mirar(jugador.transform);
+            foreach (var n in npcs) if (n != null) n.Actualizar(dt, p, true, n == hablando || (charla != null && n == enCharla));
             AvisoDelBorde(dt, jugador.transform);
+            PrepararVoz(p);
 
             var kb = Keyboard.current;
             bool Tecla(Key k) => kb != null && kb[k].wasPressedThisFrame;
             bool e = Tecla(Key.E);
             if (Oficios.Ocupado || Faena.Ocupado) return;   // pescando, cocinando, con el morral abierto o faenando
 
+            if (charla != null) { ActualizarCharla(dt, Tecla); return; }
             if (tienda) { if (e || Tecla(Key.Escape)) CerrarTienda(); return; }
             if (hablando != null)
             {
@@ -447,13 +526,14 @@ namespace Argentina1860
             float mejor = DISTANCIA_HABLAR;
             foreach (var n in npcs)
             {
-                if (n == null || n.Muerto) continue;
+                if (n == null || n.Muerto || n.Adentro) continue;
                 float d = Vector2.Distance(new Vector2(n.transform.position.x, n.transform.position.z), new Vector2(p.x, p.z));
                 if (d < mejor) { mejor = d; cercano = n; }
             }
             cercaTranquera = cercano == null && fauna != null && fauna.Rodeo != Vector2.zero && Vector3.Distance(fauna.Tranq.PosUnity, p) < 5.5f;
             if (e && cercano != null) Abrir(cercano);
             else if (e && cercaTranquera) fauna.AlternarTranquera();
+            else if (e && CierreNocturno.Instancia != null && CierreNocturno.Instancia.Usar()) { }
             else if (e && FaenaRapida.Intentar(this, fauna, jugador)) { }
         }
 
@@ -517,25 +597,16 @@ namespace Argentina1860
         {
             GUI.matrix = Ui.Matriz;
             if (jugador == null) return;
+            if (MesaTruco.EnMesa) return;   // jugando al truco, la pantalla es de la mesa
             Estilos();
             var cam = camara != null ? camara.GetComponent<Camera>() : Camera.main;
             var p = jugador.transform.position;
 
-            // nombres sobre los personajes cercanos
-            if (cam != null && hablando == null && !tienda && !CamaraDialogo.Activa)
-                foreach (var n in npcs)
-                {
-                    if (n == null) continue;
-                    float d = Vector3.Distance(n.transform.position, p);
-                    if (d > DISTANCIA_ETIQUETA) continue;
-                    var sp = cam.WorldToScreenPoint(n.transform.position + Vector3.up * n.AltoEtiqueta);
-                    if (sp.z < 0) continue;
-                    var tam = sEtiqueta.CalcSize(new GUIContent(n.Nombre));
-                    GUI.Label(new Rect(sp.x / Ui.Escala - tam.x / 2, Ui.Alto - sp.y / Ui.Escala - tam.y, tam.x, tam.y), n.Nombre, sEtiqueta);
-                }
+            // sobre los personajes: lo que dicen y, solo de cerca, cómo se llaman
+            if (cam != null && hablando == null && charla == null && !tienda && !CamaraDialogo.Activa) DibujarRotulos(cam, p);
 
             // misión, monedas y lo que llevás
-            if (hablando == null)   // en una conversación no hay nada más en pantalla que el texto: que no tape a los personajes
+            if (hablando == null && charla == null)   // en una conversación no hay nada más en pantalla que el texto: que no tape a los personajes
             {
                 GUILayout.BeginArea(new Rect(14, 14, 330, 200));
                 GUILayout.BeginVertical(sHud);
@@ -548,7 +619,7 @@ namespace Argentina1860
 
             // minimapa
             const float S = 200;
-            if (mapa != null && !mapaGrande && hablando == null && !tienda)
+            if (mapa != null && !mapaGrande && hablando == null && charla == null && !tienda)
             {
                 var area = new Rect(Ui.Ancho - S - 16, Ui.Alto - S - 16, S, S);
                 var cc0 = GUI.color;
@@ -562,7 +633,7 @@ namespace Argentina1860
             }
 
             // ayuda de controles (se va sola)
-            if (tiempo < 25 && hablando == null)
+            if (tiempo < 25 && hablando == null && charla == null)
             {
                 GUILayout.BeginArea(new Rect(Ui.Ancho - 296, 16, 280, 290));
                 GUILayout.BeginVertical(sHud);
@@ -592,9 +663,60 @@ namespace Argentina1860
                 mapa.DibujarGrande(area, p.x, -p.z, Rumbo(), camara != null ? camara.YawVis : 0, Lugares(), Destino(), personas);
             }
 
-            if (tienda) DibujarTienda();
+            if (charla != null) DibujarCharla();
+            else if (tienda) DibujarTienda();
             else if (hablando != null) DibujarSubtitulo();
-            else if ((cercano != null || cercaTranquera) && cam != null) DibujarAviso(cam);
+            else if ((cercano != null || cercaTranquera || PuertaCerca) && cam != null) DibujarAviso(cam);
+        }
+
+        // ---------- nombres y frases sobre la gente ----------
+        [System.NonSerialized] GUIStyle sNombre, sFrase;
+        readonly List<Rect> puestos = new List<Rect>();
+        const float DISTANCIA_NOMBRE = 9f;
+
+        /// Nada fijo en pantalla: el que habla muestra solo su frase; el nombre aparece suave al acercarse (y no si ya lo dice el aviso de la E).
+        /// Si dos carteles se tocan, el segundo sube.
+        void DibujarRotulos(Camera cam, Vector3 p)
+        {
+            if (sNombre == null)
+            {
+                sNombre = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+                sNombre.normal.textColor = new Color(0.97f, 0.93f, 0.84f);
+                sFrase = new GUIStyle(sNombre) { fontSize = 16, fontStyle = FontStyle.Italic };
+            }
+            puestos.Clear();
+            var antes = GUI.color;
+            for (int vuelta = 0; vuelta < 2; vuelta++)   // primero las frases, que mandan; después los nombres
+                foreach (var n in npcs)
+                {
+                    if (n == null || n.Muerto || n.Adentro) continue;
+                    string frase = n.Frase;
+                    if (frase == null && EdificioConInterior.BajoTecho(n.transform.position)) continue;
+                    if ((vuelta == 0) != (frase != null)) continue;
+                    float d = Vector3.Distance(n.transform.position, p), alfa;
+                    if (vuelta == 0) alfa = n.FraseVisible * Mathf.InverseLerp(DISTANCIA_ETIQUETA, 20f, d);
+                    else { if (n == cercano) continue; alfa = 0.8f * Mathf.InverseLerp(DISTANCIA_NOMBRE, 6f, d); }
+                    if (alfa <= 0.01f) continue;
+                    var sp = cam.WorldToScreenPoint(n.transform.position + Vector3.up * n.AltoEtiqueta);
+                    if (sp.z < 0) continue;
+                    var st = vuelta == 0 ? sFrase : sNombre; string txt = frase ?? n.Nombre;
+                    var tam = st.CalcSize(new GUIContent(txt));
+                    var r = new Rect(sp.x / Ui.Escala - tam.x / 2, Ui.Alto - sp.y / Ui.Escala - tam.y, tam.x, tam.y);
+                    for (int k = 0; k < 4; k++) { bool toca = false; foreach (var q in puestos) if (q.Overlaps(r)) { r.y = q.y - r.height - 2; toca = true; } if (!toca) break; }
+                    puestos.Add(r);
+                    GUI.color = new Color(0, 0, 0, alfa * alfa * 0.55f);   // son cinco copias: si no baja más rápido que la letra, al desvanecerse queda negro
+                    foreach (var c in BORDE) GUI.Label(new Rect(r.x + c.x, r.y + c.y, r.width, r.height), txt, SombraDe(st));
+                    GUI.color = new Color(1, 1, 1, alfa);
+                    GUI.Label(r, txt, st);
+                }
+            GUI.color = antes;
+        }
+        static readonly Vector2[] BORDE = { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1), new Vector2(0, 2) };
+        [System.NonSerialized] GUIStyle sombraNombre, sombraFrase;
+        GUIStyle SombraDe(GUIStyle s)
+        {
+            if (sombraNombre == null) { sombraNombre = new GUIStyle(sNombre); sombraNombre.normal.textColor = Color.black; sombraFrase = new GUIStyle(sFrase); sombraFrase.normal.textColor = Color.black; }
+            return s == sFrase ? sombraFrase : sombraNombre;
         }
 
         // ---------- interfaz liviana ----------
@@ -626,11 +748,64 @@ namespace Argentina1860
             ConSombra(new Rect(x + w - 80, y + total - hA, 80, hA), "E ▸", sSubAyuda);
         }
 
+        /// La charla con opciones: arriba lo que se dijo y abajo las cuatro respuestas, sobre el mismo degradado del subtítulo.
+        void DibujarCharla()
+        {
+            int fs = Mathf.Clamp(Mathf.RoundToInt(Ui.Alto * 0.027f), 16, 30);
+            sSub.fontSize = fs; sSubNombre.fontSize = Mathf.RoundToInt(fs * 0.8f); sSubAyuda.fontSize = Mathf.RoundToInt(fs * 0.62f);
+            bool elige = charla.Estado == Charla.Fase.Elige, gallego = charla.Estado == Charla.Fase.HablaElGallego;
+            string quien = gallego ? "El Gallego" : enCharla.Nombre + (charla.Relacion.Molesto || charla.Relacion.LeCaeBien ? " · " + charla.Relacion.Animo : "");
+            string dicho = gallego ? charla.DiceGallego : charla.Dice;
+            float w = Mathf.Min(Ui.Ancho * 0.64f, 900), x = (Ui.Ancho - w) / 2, tono = fs * 6.4f, num = 34;
+            float hN = sSubNombre.CalcHeight(new GUIContent(quien), w), hT = sSub.CalcHeight(new GUIContent(dicho), w), hA = sSubAyuda.CalcHeight(new GUIContent("E ▸"), 80);
+            var op = charla.Momento.opciones;
+            var alto = new float[op.Length + 1];
+            float hO = 0;
+            if (elige)
+            {
+                hO = 12;
+                for (int i = 0; i < alto.Length; i++)
+                {
+                    alto[i] = Mathf.Max(28, sSub.CalcHeight(new GUIContent(i < op.Length ? op[i].texto : "Despedirse"), w - num - tono)) + 6;
+                    hO += alto[i];
+                }
+            }
+            float total = hN + hT + hO + hA + 4, y = Ui.Alto - total - Ui.Alto * 0.035f, hG = total + Ui.Alto * 0.16f;
+            GUI.DrawTexture(new Rect(0, Ui.Alto - hG, Ui.Ancho, hG), degradado, ScaleMode.StretchToFill);
+            ConSombra(new Rect(x, y, w, hN), quien, sSubNombre);
+            ConSombra(new Rect(x, y + hN, w, hT), dicho, sSub);
+            y += hN + hT + 12;
+            if (elige)
+            {
+                for (int i = 0; i < alto.Length; i++)
+                {
+                    var fila = new Rect(x, y, w, alto[i]);
+                    bool encima = fila.Contains(Event.current.mousePosition);
+                    var cc = GUI.color;
+                    if (encima) { GUI.color = new Color(1, 1, 1, 0.55f); GUI.Box(new Rect(x - 6, y - 1, w + 12, alto[i]), GUIContent.none, sPildoraCaja); }
+                    GUI.color = new Color(0.95f, 0.9f, 0.8f); GUI.DrawTexture(new Rect(x, y + 1, 24, 24), circulo); GUI.color = cc;
+                    GUI.Label(new Rect(x, y + 1, 24, 24), (i + 1).ToString(), sTecla);
+                    if (i < op.Length) ConSombra(new Rect(x + num, y + (fs - sSubNombre.fontSize) * 0.6f, tono, 28), op[i].tono, sSubNombre);
+                    ConSombra(new Rect(x + num + (i < op.Length ? tono : 0), y, w - num - tono, alto[i]), i < op.Length ? op[i].texto : "Despedirse", sSub);
+                    if (GUI.Button(fila, GUIContent.none, GUIStyle.none)) { charla.Elegir(i); return; }
+                    y += alto[i];
+                }
+                if (TieneTienda(enCharla))
+                {
+                    var r = new Rect(x, y + 4, w, hA);
+                    ConSombra(r, "T ▸ Ver la mercadería", sSubAyuda);
+                    if (GUI.Button(r, GUIContent.none, GUIStyle.none)) CerrarCharla(aLaTienda: true);
+                }
+            }
+            else if (!gallego) ConSombra(new Rect(x + w - 80, y, 80, hA), "E ▸", sSubAyuda);
+        }
+
         /// "E  Hablar con…" junto al personaje (o la tranquera), con una teclita redonda, en vez de un cartel fijo al pie.
+        static bool PuertaCerca => CierreNocturno.Instancia != null && CierreNocturno.Instancia.Texto != null;
         void DibujarAviso(Camera cam)
         {
-            string verbo = cercano != null ? "Hablar con " + cercano.Nombre : (fauna.Tranq.abierta ? "Cerrar la tranquera" : "Abrir la tranquera");
-            var mundo = cercano != null ? cercano.transform.position + Vector3.up * (cercano.AltoEtiqueta * 0.5f) : fauna.Tranq.PosUnity + Vector3.up * 1.1f;
+            string verbo = cercano == null && !cercaTranquera ? CierreNocturno.Instancia.Texto : cercano != null ? "Hablar con " + cercano.Nombre : (fauna.Tranq.abierta ? "Cerrar la tranquera" : "Abrir la tranquera");
+            var mundo = cercano == null && !cercaTranquera ? CierreNocturno.Instancia.Punto : cercano != null ? cercano.transform.position + Vector3.up * (cercano.AltoEtiqueta * 0.5f) : fauna.Tranq.PosUnity + Vector3.up * 1.1f;
             var sp = cam.WorldToScreenPoint(mundo);
             if (sp.z < 0) return;
             var tam = sPildora.CalcSize(new GUIContent(verbo));

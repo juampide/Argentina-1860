@@ -180,9 +180,11 @@ namespace Argentina1860
         float hablaW, cuerpoX;
 
         // ---------- manos y dedos (solo modelos con esqueleto) ----------
-        public enum PoseMano { Relajada, Abierta, Senalar, Cuenta, PalmaArriba, Puno, Empunar }
+        public enum PoseMano { Relajada, Abierta, Senalar, Cuenta, PalmaArriba, Puno, Empunar, Gancho }
         /// La mano del arma (Hand_L) se cierra sobre el mango; con los puños, las dos manos se cierran.
         public bool EmpunaArma, PunosCerrados;
+        /// Con el arco: Hand_R se cierra sobre la empuñadura y, al tensar, los dedos de Hand_L enganchan la cuerda.
+        public bool EmpunaArco, TensaArco;
         // curvatura de cada dedo (0 estirado, 1 cerrado): pulgar, índice, medio, anular, meñique
         static readonly float[][] POSES =
         {
@@ -193,9 +195,10 @@ namespace Argentina1860
             new[] { 0.05f, 0.12f, 0.16f, 0.20f, 0.26f },   // PalmaArriba
             new[] { 0.70f, 0.90f, 0.95f, 0.95f, 0.95f },   // Puño
             new[] { 0.60f, 0.80f, 0.82f, 0.84f, 0.86f },   // Empuñar (cierra sobre un mango fino; medido con Arte/blender/empunar.py)
+            new[] { 0.35f, 0.55f, 0.60f, 0.62f, 0.55f },   // Gancho (dedos en la cuerda del arco)
         };
         static readonly float[] MAX_DEDO = { 80f, 95f, 70f }, MAX_PULGAR = { 20f, 30f, 25f };   // grados por falange con curvatura 1
-        struct Falange { public Transform t; public Quaternion reposo, cc; public Vector3 eje; }
+        struct Falange { public Transform t; public Quaternion reposo, cc; public Vector3 eje, sigue; }
         Falange[][,] dedos;          // [mano][dedo, falange]
         Falange[] muneca;            // [mano]
         float[][] curva;             // curvatura actual de cada dedo
@@ -213,7 +216,7 @@ namespace Argentina1860
             Vector3 palma = x > 0 ? Vector3.left : Vector3.right;           // la palma mira hacia el cuerpo
             var eje = Vector3.Cross(d, palma);
             f.eje = eje.sqrMagnitude < 1e-8f ? Vector3.forward : eje.normalized;   // gira de la dirección del dedo hacia la palma
-            dirDedo = d;
+            dirDedo = d; f.sigue = d * 0.024f;   // de la última articulación a la yema
             return f;
         }
         Vector3 dirDedo;
@@ -340,11 +343,20 @@ namespace Argentina1860
             if (dedos == null || i < 0 || i >= 2) return;
             if (PunosCerrados) pose = PoseMano.Puno;
             else if (i == 1 && EmpunaArma) pose = PoseMano.Empunar;
+            else if (i == 0 && EmpunaArco) pose = PoseMano.Empunar;
+            else if (i == 1 && TensaArco) pose = PoseMano.Gancho;
             float dt = Time.deltaTime;
-            var objetivo = POSES[(int)pose];
+            Cerrar(i, POSES[(int)pose], 4.5f);
+            flexMuneca[i] = Mathf.MoveTowards(flexMuneca[i], flex, dt * 2.5f);
+            var w = muneca[i];
+            w.t.localRotation = w.reposo * Quaternion.Inverse(w.cc) * Quaternion.AngleAxis(flexMuneca[i] * Mathf.Rad2Deg, w.eje) * w.cc;
+        }
+
+        void Cerrar(int i, float[] objetivo, float vel)
+        {
             for (int j = 0; j < 5; j++)
             {
-                curva[i][j] = Mathf.MoveTowards(curva[i][j], objetivo[j], dt * 4.5f);
+                curva[i][j] = Mathf.MoveTowards(curva[i][j], objetivo[j], Time.deltaTime * vel);
                 for (int k = 0; k < 3; k++)
                 {
                     var f = dedos[i][j, k];
@@ -352,9 +364,6 @@ namespace Argentina1860
                     f.t.localRotation = f.reposo * Quaternion.Inverse(f.cc) * Quaternion.AngleAxis(ang, f.eje) * f.cc;
                 }
             }
-            flexMuneca[i] = Mathf.MoveTowards(flexMuneca[i], flex, dt * 2.5f);
-            var w = muneca[i];
-            w.t.localRotation = w.reposo * Quaternion.Inverse(w.cc) * Quaternion.AngleAxis(flexMuneca[i] * Mathf.Rad2Deg, w.eje) * w.cc;
         }
         float Abre(float a) => a - aducir;
 
@@ -556,6 +565,95 @@ namespace Argentina1860
             cuerpo.localRotation = R(cuerpo, 0.12f, 0, 0);
             torso.localScale = Esc(torso, 1, 1 + Mathf.Sin(t * 0.9f) * 0.006f, 1);
             cab.localRotation = R(cab, 0.05f + Mathf.Sin(t * 0.31f) * 0.05f, mira, 0);
+        }
+
+        // ---------- a la mesa: torso, cabeza y manos que alcanzan un punto (ver Truco/ActorTruco) ----------
+        /// Huesos que las demás poses no tocan: se guarda su reposo para devolverlos con SoltarMesa.
+        Transform pecho, cuello; readonly Transform[] clavicula = new Transform[2]; Quaternion pecho0, cuello0; readonly Quaternion[] clavicula0 = new Quaternion[2]; bool mesaLista;
+
+        void PrepararMesa()
+        {
+            if (mesaLista) return; mesaLista = true;
+            pecho = Buscar(raizHuesos, "Chest"); cuello = Buscar(raizHuesos, "Neck");
+            if (pecho != null) pecho0 = pecho.localRotation; if (cuello != null) cuello0 = cuello.localRotation;
+            for (int i = 0; i < 2; i++) { var c = brazos[i].parent; if (c != null && c.name.StartsWith("Shoulder")) { clavicula[i] = c; clavicula0[i] = c.localRotation; } }
+        }
+
+        /// Deja el torso, el cuello y los hombros como estaban antes de sentarse a la mesa.
+        public void SoltarMesa()
+        {
+            if (!mesaLista) return;
+            torso.localRotation = R(torso, 0, 0, 0); if (pecho != null) pecho.localRotation = pecho0; if (cuello != null) cuello.localRotation = cuello0;
+            for (int i = 0; i < 2; i++) if (clavicula[i] != null) clavicula[i].localRotation = clavicula0[i];
+        }
+
+        void Girar(Transform t, float x, float y, float z) { if (t != null) t.rotation = raizHuesos.rotation * Quaternion.Euler(x, y, z) * Quaternion.Inverse(raizHuesos.rotation) * t.rotation; }
+
+        /// Sentado a la mesa. incl: se inclina hacia adelante; giro y ladeo del torso; hombros: los levanta (grados).
+        public void SentadoMesa(float t, float baja, float incl, float giro, float ladeo, float hombros)
+        {
+            if (raizHuesos == null) return;
+            PrepararMesa(); Sentado(t, 0, 0, baja); SoltarMesa();
+            cuerpo.localRotation = R(cuerpo, 0.03f, 0, 0);
+            Girar(torso, incl * 0.6f, giro * 0.5f, ladeo * 0.5f); Girar(pecho, incl * 0.4f, giro * 0.5f, ladeo * 0.5f);
+            Girar(clavicula[0], 0, 0, -hombros); Girar(clavicula[1], 0, 0, hombros);
+        }
+
+        /// Orienta la cara respecto del cuerpo (grados): giro a la derecha, cabeceo hacia abajo, ladeo. El cuello acompaña.
+        public void Cabeza(float giro, float cabeceo, float ladeo)
+        {
+            if (huesos == null || !huesos.TryGetValue(cab, out var h)) return;
+            var q = raizHuesos.rotation * Quaternion.Euler(cabeceo, giro, ladeo) * Quaternion.Euler(0, 180, 0) * h.cb;
+            if (cuello != null) cuello.rotation = Quaternion.Slerp(Quaternion.identity, q * Quaternion.Inverse(cab.rotation), 0.4f) * cuello.rotation;
+            cab.rotation = q;
+        }
+
+        /// Cierra los dedos (0 a 1: pulgar, índice, medio, anular, meñique) sin tocar la muñeca. Mano 0: la izquierda; 1: la derecha.
+        public void Dedos(int i, float[] objetivo, float vel) { if (dedos != null) { Cerrar(i, objetivo, vel); flexMuneca[i] = 0; muneca[i].t.localRotation = muneca[i].reposo; } }
+
+        /// Nudillo del medio, hacia dónde apuntan los dedos y hacia dónde mira la palma.
+        public bool MarcoMano(int i, out Vector3 nudillo, out Vector3 dir, out Vector3 palma)
+        {
+            nudillo = dir = palma = Vector3.zero; if (dedos == null) return false;
+            nudillo = dedos[i][2, 0].t.position; dir = (nudillo - muneca[i].t.position).normalized;
+            palma = Vector3.Cross(dir, dedos[i][1, 0].t.position - dedos[i][4, 0].t.position).normalized * (i == 0 ? -1 : 1);
+            return true;
+        }
+
+        /// La mano i llega a un punto con esa orientación; el codo apunta hacia polo. Va después de la pose y de Dedos.
+        public void Alcanzar(int i, Vector3 meta, Vector3 polo, Vector3 dir, Vector3 palma)
+        {
+            if (dedos == null) return;
+            Transform a = brazos[i], b = codos[i], c = muneca[i].t;
+            float ab = (b.position - a.position).magnitude, bc = (c.position - b.position).magnitude;
+            var d = meta - a.position; float l = Mathf.Clamp(d.magnitude, Mathf.Abs(ab - bc) + 0.02f, (ab + bc) * 0.99f); d.Normalize();
+            float cos = Mathf.Clamp((ab * ab + l * l - bc * bc) / (2 * ab * l), -1, 1);
+            var codo = a.position + d * (ab * cos) + Vector3.ProjectOnPlane(polo - a.position, d).normalized * (ab * Mathf.Sqrt(1 - cos * cos));
+            var fin = a.position + d * l;
+            a.rotation = Quaternion.FromToRotation(b.position - a.position, codo - a.position) * a.rotation;
+            b.rotation = Quaternion.FromToRotation(c.position - b.position, fin - b.position) * b.rotation;
+            // la muñeca no se quiebra más de 65 grados, y parte del giro lo hace el antebrazo
+            var eje = (c.position - b.position).normalized; dir = Vector3.RotateTowards(eje, dir.normalized, 65 * Mathf.Deg2Rad, 0);
+            MarcoMano(i, out _, out var d0, out var p0);
+            var q = Quaternion.LookRotation(dir, palma) * Quaternion.Inverse(Quaternion.LookRotation(d0, p0)) * c.rotation;
+            var dif = q * Quaternion.Inverse(c.rotation); if (dif.w < 0) dif = new Quaternion(-dif.x, -dif.y, -dif.z, -dif.w);
+            var v = eje * Vector3.Dot(new Vector3(dif.x, dif.y, dif.z), eje); var giro = new Quaternion(v.x, v.y, v.z, dif.w).normalized;
+            b.rotation = Quaternion.Slerp(Quaternion.identity, giro, 0.6f) * b.rotation; c.rotation = q;
+        }
+
+        /// Punta de un dedo (0 pulgar a 4 meñique).
+        public Vector3 Punta(int i, int dedo) { var f = dedos[i][dedo, 2]; return f.t.position + f.t.rotation * Quaternion.Inverse(f.cc) * f.sigue; }
+
+        /// Dobla un dedo hasta que la yema toca un punto (cada falange, 50 grados como mucho).
+        public void Tocar(int i, int dedo, Vector3 punto, float peso)
+        {
+            if (dedos == null) return;
+            var ini = new Quaternion[3]; for (int k = 0; k < 3; k++) ini[k] = dedos[i][dedo, k].t.localRotation;
+            for (int n = 0; n < 8; n++) for (int k = 2; k >= 0; k--)
+            {
+                var t = dedos[i][dedo, k].t; var giro = Quaternion.FromToRotation(Punta(i, dedo) - t.position, punto - t.position);
+                t.rotation = Quaternion.Slerp(Quaternion.identity, giro, 0.6f * peso) * t.rotation; t.localRotation = Quaternion.RotateTowards(ini[k], t.localRotation, 50f);
+            }
         }
 
         /// Parado e inclinado sobre la olla o el asado: un brazo revuelve (o acomoda la carne) y el otro descansa.

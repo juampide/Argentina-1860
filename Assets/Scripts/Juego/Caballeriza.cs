@@ -192,7 +192,7 @@ namespace Argentina1860
         void OnGUI()
         {
             GUI.matrix = Ui.Matriz;
-            if (jug == null) return;
+            if (jug == null || MesaTruco.EnMesa) return;
             Estilos();
 
             if (jug.Montura != null)

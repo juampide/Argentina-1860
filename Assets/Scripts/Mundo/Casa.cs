@@ -70,7 +70,7 @@ namespace Argentina1860
             if (galeria)
             {
                 float gz = l / 2 + 1.9f;
-                int nP = Mathf.Max(1, Conv.RoundJS(w / 2.6f));
+                int nP = Mathf.Max(1, Conv.RoundJS(w / 2.6f)); if (puerta && nP % 2 == 0) nP--;   // vanos impares: ningún poste delante de la puerta
                 for (int k = 0; k <= nP; k++)
                 {
                     float px = -w / 2 + k * (w / nP);

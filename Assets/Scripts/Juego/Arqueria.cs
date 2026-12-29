@@ -7,22 +7,18 @@ namespace Argentina1860
     /// <summary>
     /// Arco y flecha del jugador. B saca o guarda el arco (en la mano izquierda). Con el arco en mano, F (o el botón norte del joystick) hace
     /// toda la secuencia: sacar flecha, tensar, soltar. La flecha vuela en arco y se clava donde cae. Sin mouse.
-    /// Modelos en Resources/Faena: Arco (Quaternius CC0) y Flecha (KayKit CC0).
+    /// El arco, la cuerda, las flechas y el carcaj los arma ArcoCampo.
     /// </summary>
     public class Arqueria : MonoBehaviour
     {
-        const float LARGO_ARCO = 1.15f, LARGO_FLECHA = 0.75f, VEL_FLECHA = 32f;
-        /// Qué parte del clip de disparo pasa cuando suelta la flecha (0 a 1). Ajustar mirando el juego.
-        const float PUNTO_SUELTA = 0.8f, PUNTO_APUNTA = 0.6f;
-        /// El vientre del arco mira hacia el blanco (1) o hacia el cuerpo (-1).
-        const float SENTIDO_ARCO = 1f;
-        /// La punta de la flecha está del lado + (1) o - (-1) de su eje largo.
-        const float SENTIDO_FLECHA = 1f;
+        const float LARGO_FLECHA = ArcoCampo.LARGO_FLECHA, VEL_FLECHA = 32f;
+        /// Momento del clip de disparo (0 a 1) con el brazo extendido: ahí se mide cómo queda agarrado el arco.
+        const float PUNTO_APUNTA = 0.7f;
 
         ControlJugador jug; Transform mano;
-        GameObject arco; Quaternion rotArcoLocal = Quaternion.identity; bool tieneArco;
+        ArcoCampo arco; bool tieneArco;
         enum Fase { Libre, Cargando, Disparando }
-        Fase fase = Fase.Libre; float tFase; bool soltada;
+        Fase fase = Fase.Libre; float tFase; bool soltada, tensada;
         readonly List<Flecha> vuelo = new List<Flecha>();
         class Flecha { public Transform t; public Vector3 v; public float vida; public bool clavada; }
 
@@ -40,67 +36,37 @@ namespace Argentina1860
 
         static Transform Buscar(Transform r, string n) { foreach (var t in r.GetComponentsInChildren<Transform>(true)) if (t.name == n) return t; return null; }
 
-        static void Lit(GameObject go, Color? forzar)
-        {
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-            {
-                var ms = r.sharedMaterials; var nuevos = new Material[ms.Length];
-                for (int i = 0; i < ms.Length; i++)
-                {
-                    var c = new Color(0.45f, 0.3f, 0.18f);
-                    if (ms[i] != null) { if (ms[i].HasProperty("_BaseColor")) c = ms[i].GetColor("_BaseColor"); else if (ms[i].HasProperty("_Color")) c = ms[i].GetColor("_Color"); }
-                    if (forzar.HasValue) c = forzar.Value;
-                    c.a = 1f;
-                    var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = c };
-                    m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", 0.15f); m.SetFloat("_Cull", 0f);
-                    nuevos[i] = m;
-                }
-                r.sharedMaterials = nuevos;
-            }
-        }
-
-        /// Ejes locales de la malla ordenados de mayor a menor tamaño (largo, ancho, grueso) y sus direcciones.
-        static void Ejes(GameObject go, out Vector3 largo, out Vector3 medio, out float tam)
-        {
-            var mf = go.GetComponentInChildren<MeshFilter>();
-            var sm = go.GetComponentInChildren<SkinnedMeshRenderer>();
-            Bounds b = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds : sm != null ? sm.sharedMesh.bounds : new Bounds(Vector3.zero, new Vector3(0.1f, 1f, 0.1f));
-            Transform tr = mf != null ? mf.transform : sm != null ? sm.transform : go.transform;
-            var s = b.size; int i0 = 0;
-            for (int i = 1; i < 3; i++) if (s[i] > s[i0]) i0 = i;
-            int i1 = -1;
-            for (int i = 0; i < 3; i++) if (i != i0 && (i1 < 0 || s[i] > s[i1])) i1 = i;
-            var d0 = Vector3.zero; d0[i0] = 1; var d1 = Vector3.zero; d1[i1] = 1;
-            // a ejes del objeto raíz (por si la malla está rotada dentro del FBX)
-            largo = go.transform.InverseTransformDirection(tr.TransformDirection(d0)).normalized;
-            medio = go.transform.InverseTransformDirection(tr.TransformDirection(d1)).normalized;
-            var ls = tr.lossyScale;
-            tam = s[i0] * Mathf.Max(Mathf.Abs(ls.x), Mathf.Max(Mathf.Abs(ls.y), Mathf.Abs(ls.z)));
-        }
-
         void SacarArco()
         {
-            if (arco != null) { arco.SetActive(true); tieneArco = true; return; }
-            var prefab = Resources.Load<GameObject>("Faena/Arco");
-            mano = jug.Personaje != null ? Buscar(transform, "Hand_R") : null;
-            if (prefab == null || mano == null) { Debug.LogWarning("[Arco] falta el modelo o el hueso Hand_R"); return; }
-            arco = Instantiate(prefab);
-            arco.name = "arco";
-            Lit(arco, null);
-            Ejes(arco, out var largo, out var medio, out float tam);
-            arco.transform.localScale = Vector3.one * (LARGO_ARCO / Mathf.Max(0.01f, tam));
-            // orientación fija respecto del personaje: el largo del arco vertical, el vientre hacia el frente
-            rotArcoLocal = Quaternion.LookRotation(medio * SENTIDO_ARCO, largo);
-            // se mide en la pose de apuntar (brazo extendido): ahí el arco debe quedar parado y con el vientre al frente. Con esa posición relativa a la mano
-            // el arco se agarra de verdad: queda hijo del hueso de la mano y gira con ella.
-            var anim = jug.Personaje.Anim;
-            if (anim != null) anim.Muestrear("ArcoDisparar", anim.DuracionClip("ArcoDisparar") * PUNTO_APUNTA);
-            arco.transform.SetPositionAndRotation(mano.position, transform.rotation * Quaternion.Inverse(rotArcoLocal));
-            arco.transform.SetParent(mano, true);
-            tieneArco = true;
+            var anim = jug.Personaje != null ? jug.Personaje.Anim : null;
+            if (arco == null)
+            {
+                mano = anim != null ? Buscar(transform, "Hand_R") : null;
+                var manoCuerda = Buscar(transform, "Hand_L");
+                if (mano == null || manoCuerda == null) { Debug.LogWarning("[Arco] faltan los huesos de las manos"); return; }
+                anim.Muestrear("ArcoDisparar", anim.DuracionClip("ArcoDisparar") * PUNTO_APUNTA);
+                arco = ArcoCampo.Crear(transform, mano, manoCuerda, Buscar(transform, "Chest"));
+                if (arco == null) return;
+                anim.Muestrear("Reposo", 0f);
+                arco.PonerCarcaj(transform);
+            }
+            arco.gameObject.SetActive(true);
+            anim.EmpunaArco = true; tieneArco = true;
         }
 
-        void GuardarArco() { if (arco != null) arco.SetActive(false); tieneArco = false; }
+        void GuardarArco()
+        {
+            if (arco != null) arco.gameObject.SetActive(false);
+            if (jug.Personaje != null && jug.Personaje.Anim != null) { jug.Personaje.Anim.EmpunaArco = false; jug.Personaje.Anim.TensaArco = false; }
+            tieneArco = false;
+        }
+
+        /// Empieza un tiro (lo mismo que apretar F con el arco en la mano).
+        public bool Disparar()
+        {
+            if (!tieneArco || fase != Fase.Libre) return false;
+            fase = Fase.Disparando; tFase = 0; soltada = false; tensada = false; return true;
+        }
 
         void Update()
         {
@@ -110,7 +76,7 @@ namespace Argentina1860
             {
                 if (kb != null && kb.bKey.wasPressedThisFrame) { if (tieneArco) GuardarArco(); else if (Partida.Cantidad("arco") > 0) SacarArco(); else FindAnyObjectByType<JuegoPago>()?.Decir("No tenés arco. Se compra en la pulpería."); }
                 bool tira = (kb != null && kb.fKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
-                if (tira && tieneArco) { fase = Fase.Disparando; tFase = 0; soltada = false; }
+                if (tira) Disparar();
             }
             var anim = jug.Personaje != null ? jug.Personaje.Anim : null;
             if (fase != Fase.Libre && anim != null)
@@ -127,36 +93,31 @@ namespace Argentina1860
                 {
                     float dur = Mathf.Max(0.3f, anim.DuracionClip("ArcoDisparar"));
                     anim.Reproducir("ArcoDisparar");
-                    if (!soltada && tFase >= dur * PUNTO_SUELTA) { soltada = true; Soltar(); }
+                    anim.TensaArco = tFase > dur * 0.14f && tFase < dur * ArcoCampo.SUELTA;
+                    if (arco != null) arco.avance = tFase / dur;
+                    if (!tensada && tFase >= dur * 0.45f) { tensada = true; Sonido.Tocar("tensar", transform.position, 0.8f); }
+                    if (!soltada && tFase >= dur * ArcoCampo.SUELTA) { soltada = true; Soltar(); }
                     if (tFase >= dur) { fase = Fase.Libre; jug.AnimaOtro = false; jug.SoloGirar = false; }
                 }
             }
             else if (fase != Fase.Libre) { fase = Fase.Libre; jug.AnimaOtro = false; jug.SoloGirar = false; }
+            if (fase == Fase.Libre) { if (arco != null) arco.avance = -1f; if (anim != null) anim.TensaArco = false; }
             MoverFlechas(dt);
         }
 
         void Soltar()
         {
-            var prefab = Resources.Load<GameObject>("Faena/Flecha");
-            if (prefab == null) return;
-            var go = Instantiate(prefab);
-            go.name = "flecha";
-            Lit(go, null);
-            Ejes(go, out var largo, out _, out float tam);
-            go.transform.localScale = Vector3.one * (LARGO_FLECHA / Mathf.Max(0.01f, tam));
-            Vector3 origen = arco != null ? arco.transform.position : (mano != null ? mano.position : transform.position + Vector3.up * 1.4f);
-            origen += transform.forward * 0.3f;
+            Sucesos.Avisar(TipoSuceso.Amago, transform.position, transform.position);
+            var t = ArcoCampo.CrearFlecha("flecha");
+            // sale de donde estaba apoyada en el arco
+            Vector3 origen = arco != null ? arco.Flecha.position : transform.position + Vector3.up * 1.4f;
             // apunta al frente con un poco de elevación para compensar la caída
             var dir = (transform.forward + Vector3.up * 0.06f).normalized;
             if (AyudaPunteria(origen, out var corregida)) dir = corregida;
-            var f = new Flecha { t = go.transform, v = dir * VEL_FLECHA, vida = 0 };
-            var punta = largo * SENTIDO_FLECHA;
-            go.transform.position = origen;
-            f.t.rotation = Quaternion.FromToRotation(go.transform.TransformDirection(punta), dir) * go.transform.rotation;
-            vuelo.Add(f);
-            ordenPunta = punta;
+            t.SetPositionAndRotation(origen, Quaternion.LookRotation(dir));
+            Sonido.Tocar("soltar", origen, 0.8f);
+            vuelo.Add(new Flecha { t = t, v = dir * VEL_FLECHA, vida = 0 });
         }
-        Vector3 ordenPunta;
 
         /// Ayuda de puntería: si hay un blanco vivo (persona o animal) casi justo adelante, la flecha sale hacia él (compensando la caída) en vez de
         /// pasar de largo. No apunta sola: el blanco tiene que estar dentro de un cono angosto frente al personaje.
@@ -175,10 +136,14 @@ namespace Argentina1860
                 float ang = Vector3.Angle(fwd, plano);   // solo cuenta el giro a los costados: la altura se corrige sola
                 if (ang < mejorAng) { mejorAng = ang; mejor = pecho; hay = true; }
             }
-            foreach (var n in FindObjectsByType<NPC>())
+            // primero los rivales de una pelea; si no hay ninguno adelante, gente y animales
+            foreach (var l in Luchador.Todos)
+                if (l != null && !l.esJugador && !l.Muerto) Probar(l.transform.position + Vector3.up * 1.25f);
+            bool hayRival = hay;
+            if (!hay) foreach (var n in FindObjectsByType<NPC>())
                 if (n != null && !n.Muerto && n.transform != transform) Probar(n.transform.position + Vector3.up * 1.25f * n.Modelo.Escala);
             var fauna = FindAnyObjectByType<Fauna>();
-            if (fauna != null) foreach (var p in fauna.BlancosVivos()) Probar(p);
+            if (fauna != null && !hayRival) foreach (var p in fauna.BlancosVivos()) Probar(p);
             if (!hay) return false;
             // apunta al pecho y sube lo que la flecha va a caer en el camino
             float dst = Vector3.Distance(origen, mejor);
@@ -201,9 +166,9 @@ namespace Argentina1860
                 if (DanioActivo && f.vida > 0.03f && Impacto(f.t.position, p, f.v.normalized, out var victima, out var punto))
                 {
                     // queda incrustada en el cuerpo (la punta adentro) y pegada al hueso más cercano, así acompaña la caída
-                    f.clavada = true; f.vida = 0;
+                    f.clavada = true; f.vida = 0; Sonido.Tocar("tajo", punto, 0.8f);
                     var dirV = f.v.normalized;
-                    f.t.position = punto + dirV * (LARGO_FLECHA * 0.25f);   // la punta ya entró; el resto asoma por detrás
+                    f.t.position = punto + dirV * (0.33f - LARGO_FLECHA * 0.5f);   // la punta entra en el cuerpo; el resto asoma por detrás
                     Transform hueso = victima; float mejorD = float.MaxValue;
                     foreach (var h in victima.GetComponentsInChildren<Transform>())
                     {
@@ -213,13 +178,13 @@ namespace Argentina1860
                     f.t.SetParent(hueso, true);
                     continue;
                 }
-                if (p.y <= suelo + 0.02f) { p.y = suelo + 0.02f; f.clavada = true; f.vida = 0; }
-                else
+                if (p.y <= suelo + 0.02f)
                 {
-                    // la flecha acompaña la curva del vuelo
-                    var punta = f.t.TransformDirection(ordenPunta);
-                    f.t.rotation = Quaternion.FromToRotation(punta, f.v.normalized) * f.t.rotation;
+                    // queda clavada de punta, con el resto afuera
+                    Sonido.Tocar("flecha", p, 0.6f);
+                    p.y = suelo; p -= f.v.normalized * (LARGO_FLECHA * 0.5f - 0.12f); f.clavada = true; f.vida = 0;
                 }
+                f.t.rotation = Quaternion.LookRotation(f.v);   // la flecha acompaña la curva del vuelo
                 f.t.position = p;
             }
         }

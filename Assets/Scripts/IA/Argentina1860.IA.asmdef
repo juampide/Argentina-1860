@@ -1,0 +1,19 @@
+{
+    "name": "Argentina1860.IA",
+    "rootNamespace": "Argentina1860",
+    "references": [
+        "Argentina1860",
+        "undream.llmunity.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": ["HAY_LLMUNITY"],
+    "versionDefines": [
+        { "name": "ai.undream.llm", "expression": "", "define": "HAY_LLMUNITY" }
+    ],
+    "noEngineReferences": false
+}

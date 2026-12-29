@@ -26,6 +26,33 @@ La charla puede cambiar la relación con el personaje:
 - **Ofenderlo**. Si se ofende de verdad, te desafía a pelear.
 - Que te ofrezca una **misión secundaria**.
 
+## Qué hay hecho: la charla de Don Ramón (prueba, para revisar)
+
+Estado: **jugable en la pulpería**. Falta que Fede revise el sistema y que Juan apruebe los textos.
+
+- La primera vez, Ramón dice sus líneas de siempre y se abren las cuatro opciones: **Amable, Pícaro, Desconfiado y Despedirse** (teclas 1 a 4 o clic). **T** abre la mercadería. Las veces siguientes se entra directo a la charla.
+- Hay 8 momentos (mostrador, mate, precio, fiado, libreta, guerra, tierra, vida), con 3 opciones cada uno. Los precios que nombra son los de ese día.
+- La relación cambia con cada opción. Al lado del nombre se lee "a gusto" o "molesto". Si el enojo llega a 8, corta la charla. Entre una charla y otra se le pasa un poco.
+- **Los textos se editan en `Assets/Resources/Charlas/isidro.asset`**, desde el Inspector. Para otro personaje: *Create → Argentina 1860 → Charla de personaje*, con el id de su ficha como nombre de archivo.
+
+### Lo que enseñó la prueba (cambia una decisión de arriba)
+
+Con el modelo chico (Qwen3.5 de 4B), **dejar que la IA invente la charla no sirve**: se contradice, confunde quién habla y llegó a contar que el juez tiene una deuda. Las opciones del Gallego también salían mal. Entonces:
+
+- Las respuestas de Ramón y las opciones del Gallego **están escritas a mano**.
+- La IA solo dice la respuesta de Ramón con otras palabras, y reacciona a lo que le dijeron ("¿Abusar? En su tierra habrá otra pulpería…").
+- Un filtro descarta lo que cambia el sentido, y en ese caso se dice la respuesta escrita. En una charla de prueba de 14 respuestas pasaron 6 y se descartaron 8.
+- Las respuestas que esquivan un **secreto** nunca pasan por la IA.
+
+### Para desarrollo
+
+- `Assets/Scripts/Charla`: `CharlaPersonaje` (datos), `Charla` (el recorrido), `Relacion` (los indicadores; se pierden al cerrar, no hay guardado) y `Voz` (el pedido y el filtro). `JuegoPago.Charlar(npc)` la abre y `JuegoPago.CharlaAbierta.Elegir(0 a 3)` sirve para probar sin teclado. Hoy se engancha solo en la rama de `isidro` de `JuegoPago.Dialogo()`.
+- `Assets/Scripts/IA`: el motor con LLMUnity, en un ensamblado aparte que solo compila si el paquete está.
+- **El modelo no va al repo** (2,7 GB). Va en la carpeta `Modelos/` de la raíz del proyecto, o en `StreamingAssets/Modelos` para una versión compilada: cualquier `.gguf`. Se probó con `Qwen3.5-4B-Q4_K_M.gguf`. **Sin el modelo el juego funciona igual**, con las respuestas escritas. Lo mismo con `Voz.Apagada = true`.
+- Se carga a 45 m del personaje, en segundo plano: unos 3 s, con un cuadro de 0,4 s como peor tirón. Usa cerca de 3,5 GB de la placa de video y contesta en 2 a 3 s (RTX 3060, en el editor). No se probó en Mac ni en una versión compilada.
+- `VozLLM` esquiva dos trabas del paquete (librerías y lectura del modelo en el hilo del juego). Revisarlo si se actualiza LLMUnity.
+- `Voz.Registro` guarda las últimas frases, con las usadas y las descartadas.
+
 ## Dos tipos de personaje
 
 | | Principales (los 15 del acto) | Secundarios |

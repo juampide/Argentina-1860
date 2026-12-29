@@ -34,22 +34,23 @@ namespace Argentina1860
 
         public string[] Ataques => arma == ArmaCuerpo.Punos ? new[] { "PunoJab", "PunoCruzado", "PunoGancho" }
             : arma == ArmaCuerpo.Cuchillo ? new[] { "CuchilloAtaque", "CuchilloPunalada" }
-            : new[] { "EsgrimaTajo1", "EsgrimaAtaque4", "EsgrimaTajo3" };
+            : new[] { "EsgrimaTajo1", "EsgrimaAtaque3", "EsgrimaTajo3", "EsgrimaAtaque2" };
         /// Tiempos de cada golpe, como parte del clip (0 a 1): cuándo toca el arma o el puño y cuándo se recupera el control. Medidos en Blender
-        /// (el momento en que la punta llega adelante). Las otras animaciones de esgrima (Tajo2, 4 y 5, Ataque1 a 3) no se usan: los brazos saltan de un cuadro a otro.
+        /// (el momento en que la punta llega adelante). Quedan sin usar, ya sanas: Tajo5 (agachado) y las largas Tajo2, Tajo4 y Ataque1 (saltos y patadas). Ataque4 es un empujón de escudo: la hoja nunca llega adelante.
         static void Tiempos(string clip, out float impacto, out float fin, out float velocidad)
         {
             fin = 0.78f;
             switch (clip)
             {
-                case "PunoJab": impacto = 0.52f; velocidad = 2.3f; break;
-                case "PunoCruzado": impacto = 0.52f; velocidad = 2.3f; break;
-                case "PunoGancho": impacto = 0.48f; velocidad = 2.3f; break;
-                case "CuchilloAtaque": impacto = 0.33f; velocidad = 2.0f; break;
-                case "CuchilloPunalada": impacto = 0.21f; fin = 0.62f; velocidad = 1.5f; break;      // sale rápido: más lenta, para que se pueda parar
+                case "PunoJab": impacto = 0.53f; velocidad = 2.3f; break;
+                case "PunoCruzado": impacto = 0.56f; velocidad = 2.3f; break;
+                case "PunoGancho": impacto = 0.53f; velocidad = 2.3f; break;
+                case "CuchilloAtaque": impacto = 0.38f; velocidad = 2.0f; break;
+                case "CuchilloPunalada": impacto = 0.22f; fin = 0.62f; velocidad = 1.5f; break;      // sale rápido: más lenta, para que se pueda parar
                 case "EsgrimaTajo1": impacto = 0.42f; velocidad = 1.8f; break;
-                case "EsgrimaAtaque4": impacto = 0.42f; velocidad = 1.8f; break;
-                case "EsgrimaTajo3": impacto = 0.26f; velocidad = 1.8f; break;
+                case "EsgrimaAtaque3": impacto = 0.45f; velocidad = 2.1f; break;
+                case "EsgrimaTajo3": impacto = 0.53f; velocidad = 2.2f; break;
+                case "EsgrimaAtaque2": impacto = 0.46f; velocidad = 1.8f; break;
                 default: impacto = 0.4f; velocidad = 2.0f; break;
             }
         }
@@ -60,7 +61,7 @@ namespace Argentina1860
         public static bool Disponible(ArmaCuerpo a) => a == ArmaCuerpo.Punos || Partida.Cantidad(a == ArmaCuerpo.Cuchillo ? "cuchillo" : "espada") > 0;
         public float Alcance => arma == ArmaCuerpo.Punos ? 1.3f : arma == ArmaCuerpo.Cuchillo ? 1.2f : 1.9f;
         float Costo => arma == ArmaCuerpo.Punos ? 9f : arma == ArmaCuerpo.Cuchillo ? 13f : 19f;
-        public string ClipReposo => arma == ArmaCuerpo.Punos ? "PunosReposo" : arma == ArmaCuerpo.Cuchillo ? "CuchilloReposo" : "EsgrimaGuardia";
+        public string ClipReposo => arma == ArmaCuerpo.Punos ? "PunosReposo" : arma == ArmaCuerpo.Cuchillo ? "CuchilloReposo" : "EsgrimaReposo3";
         public static string Nombre(ArmaCuerpo a) => a == ArmaCuerpo.Punos ? "Puños" : a == ArmaCuerpo.Cuchillo ? "Cuchillo" : "Espada";
 
         ModeloPersonaje modelo; ControlJugador jug; CharacterController cc;
@@ -155,6 +156,7 @@ namespace Argentina1860
             }
             finally { Paleta.Detalle = false; }
             armaGo = raiz.gameObject;
+            ArcoCampo.PonerCapa(raiz, ArcoCampo.CapaDe(transform));   // si no, el arma tapa al cuerpo y aparece la silueta clara
         }
 
         // Empuñadura (medida en Blender con Arte/blender/empunar.py, con la mano cerrada en PoseMano.Empunar):
@@ -270,6 +272,7 @@ namespace Argentina1860
                 case Est.Atacando:
                     nuestro = true; t += dt;
                     Tocar(clipActual, velActual);
+                    if (!sonoAire && t >= durActual * impactoActual - 0.13f) SonarAire();
                     if (!golpeHecho && t >= durActual * impactoActual) { golpeHecho = true; Golpear(); }
                     if (t >= durActual * finActual) estado = Est.Libre;
                     break;
@@ -319,7 +322,7 @@ namespace Argentina1860
             if (Anim == null || !Anim.HayClip(clipActual)) clipActual = lista[0];
             Tiempos(clipActual, out impactoActual, out finActual, out velActual);
             durActual = Dur(clipActual, velActual);
-            estado = Est.Atacando; t = 0; golpeHecho = false; idAtaque++;
+            estado = Est.Atacando; t = 0; golpeHecho = false; sonoAire = false; idAtaque++;
             energia -= Costo; tSinGastar = 0;
             if (Anim != null) Anim.Reiniciar(clipActual);
             // se da vuelta hacia el rival más cercano que tenga adelante
@@ -360,6 +363,12 @@ namespace Argentina1860
             if (fauna != null) { var a = transform.position + Vector3.up * 1f; if (fauna.Flechazo(a, a + transform.forward * (Alcance + 0.5f), transform.forward, out _, Dano) != null) Impacto.Golpe(PausaDe(arma), TemblorDe(arma)); }
         }
 
+        // ---------- sonido ----------
+        bool sonoAire;
+        /// El arma corta el aire un instante antes de llegar.
+        void SonarAire() { sonoAire = true; if (esJugador) Sucesos.Avisar(TipoSuceso.Amago, transform.position, transform.position); Sonido.Tocar(arma == ArmaCuerpo.Punos ? "aire_puno" : "aire_hoja", transform.position, arma == ArmaCuerpo.Espada ? 0.6f : 0.4f, 0.1f); }
+        static string SonidoDe(ArmaCuerpo a) => a == ArmaCuerpo.Punos ? "golpe" : "tajo";
+
         public void Aturdir(float seg)
         {
             if (Muerto) return;
@@ -395,6 +404,7 @@ namespace Argentina1860
                     if (Anim != null) { Anim.Reiniciar("BloqueoImpacto"); }
                     tImpacto = 0.3f;
                     Sentir(atacante, 0.09f, 0.5f);
+                    Sonido.Tocar(arma != ArmaCuerpo.Punos && atacante.arma != ArmaCuerpo.Punos ? "parada" : "bloqueo", transform.position);
                     return;
                 }
                 energia -= dano * 1.2f; tSinGastar = 0; tImpacto = 0.3f;
@@ -403,11 +413,13 @@ namespace Argentina1860
                 if (Anim != null) Anim.Reiniciar("BloqueoImpacto");
                 Decir("Bloqueo");
                 Sentir(atacante, 0.03f, 0.3f);
+                Sonido.Tocar(arma != ArmaCuerpo.Punos && atacante.arma != ArmaCuerpo.Punos ? "choque" : "bloqueo", transform.position, 0.85f);
                 if (energia <= 0) { energia = 0; Aturdir(1.3f); Decir("¡Guardia rota!"); Sentir(atacante, 0.09f, 0.6f); }
                 if (vida <= 0) Morir(dir);
                 return;
             }
             vida -= dano;
+            Sonido.Tocar(SonidoDe(atacante.arma), transform.position);
             Polvora.Sangre(transform.position + Vector3.up * 1.3f, dir, transform.position + dir * 0.4f);
             if (vida <= 0) { Sentir(atacante, 0.13f, 0.85f); Morir(dir); return; }
             Sentir(atacante, PausaDe(atacante.arma), TemblorDe(atacante.arma));
@@ -427,6 +439,7 @@ namespace Argentina1860
             Polvora.Sangre(transform.position + Vector3.up * 1.3f, dir, transform.position + dir * 0.4f);
             if (vida <= 0) { Morir(dir); return; }
             Sentir(null, 0.06f, 0.6f);
+            Sonido.Tocar("golpe", transform.position);
             estado = Est.Golpeado; t = 0; vel = dir * 4f;
             if (Anim != null) Anim.Reiniciar("PunosGolpeCuerpo");
             Decir("");
@@ -435,6 +448,7 @@ namespace Argentina1860
         void Morir(Vector3 dir)
         {
             vida = 0; estado = Est.Muerto; tMuerte = 0;
+            Sonido.Tocar("caida", transform.position, 0.8f);
             transform.rotation = Quaternion.LookRotation(-dir);   // de espaldas a donde viene el golpe
             vel = dir * 2f;
             if (Anim != null) Anim.Reiniciar("EsgrimaMuerte1");
@@ -477,9 +491,11 @@ namespace Argentina1860
 
         // ---------- pantalla ----------
         [System.NonSerialized] GUIStyle sTexto;
+        [System.NonSerialized] JuegoPago juego;
         void OnGUI()
         {
-            var cam = Camera.main; if (cam == null) return;
+            var cam = Camera.main; if (cam == null || MesaTruco.EnMesa) return;
+            if (esJugador && juego == null) juego = FindAnyObjectByType<JuegoPago>();
             if (sTexto == null) sTexto = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 15, fontStyle = FontStyle.Bold };
             var pos = cam.WorldToScreenPoint(transform.position + Vector3.up * 2.35f);
             if (pos.z <= 0) return;
@@ -495,7 +511,7 @@ namespace Argentina1860
                 GUI.color = new Color(1f, 0.9f, 0.5f); GUI.Label(new Rect(pos.x - 80, y - 30, 160, 26), texto, sTexto);
                 GUI.color = Color.white;
             }
-            if (esJugador)
+            if (esJugador && (juego == null || !juego.EnDialogo))   // hablando no hay nada más en pantalla que el texto
             {
                 float x = 20, yy = Screen.height - 60;
                 Barra(x, yy, 220, 12, vida / vidaMax, new Color(0.8f, 0.15f, 0.1f));

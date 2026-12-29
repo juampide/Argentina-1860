@@ -13,6 +13,10 @@ namespace Argentina1860
         public override float Ancho => W;
         public override float Largo => L;
         const float W = 22, L = 9, H = 3.6f, T = 0.4f, PUERTA = 1.8f, HD = 2.5f;
+        /// Dónde está la puerta de servicio en la pared del costado (z local de Unity), y las hojas de las puertas para abrirlas y cerrarlas (CierreNocturno).
+        public const float SERVICIO = 0.55f, SERV_A = 0.96f, SERV_H = 2.0f;
+        public Transform[] HojasFrente { get; private set; }
+        public Transform HojaServicio { get; private set; }
         const float iw = W / 2 - T, il = L / 2 - T;
 
         protected override bool Dentro(float lx, float lz) => Mathf.Abs(lx) < W / 2 - T / 2 && lz > -L / 2 && lz < L / 2 + 0.25f;
@@ -40,8 +44,10 @@ namespace Argentina1860
             var frente = Pared(0, 1, 0, L / 2 - T / 2, new[] { (lado, H, T, -(PUERTA / 2 + lado / 2), H / 2, 0f), (lado, H, T, PUERTA / 2 + lado / 2, H / 2, 0f), (PUERTA, H - HD, T, 0f, HD + (H - HD) / 2, 0f) });
             var fondo = Pared(0, -1, 0, -(L / 2 - T / 2), new[] { (W, H, T, 0f, H / 2, 0f) });
             var izq = Pared(-1, 0, -(W / 2 - T / 2), 0, new[] { (T, H, L - 2 * T, 0f, H / 2, 0f) });
-            var der = Pared(1, 0, W / 2 - T / 2, 0, new[] { (T, H, L - 2 * T, 0f, H / 2, 0f) });
-            Obst(raiz, 0, -(L / 2 - T / 2), W, T, H); Obst(raiz, -(W / 2 - T / 2), 0, T, L, H); Obst(raiz, W / 2 - T / 2, 0, T, L, H);
+            // la pared de la derecha tiene la puerta de servicio: dos paños y el dintel
+            const float sz0 = -SERVICIO - SERV_A / 2, sz1 = -SERVICIO + SERV_A / 2;
+            var der = Pared(1, 0, W / 2 - T / 2, 0, new[] { (T, H, sz0 + il, 0f, H / 2, (sz0 - il) / 2), (T, H, il - sz1, 0f, H / 2, (sz1 + il) / 2), (T, H - SERV_H, SERV_A, 0f, SERV_H + (H - SERV_H) / 2, -SERVICIO) });
+            Obst(raiz, 0, -(L / 2 - T / 2), W, T, H); Obst(raiz, -(W / 2 - T / 2), 0, T, L, H); Obst(raiz, W / 2 - T / 2, (sz0 - L / 2) / 2, T, sz0 + L / 2, H); Obst(raiz, W / 2 - T / 2, (sz1 + L / 2) / 2, T, L / 2 - sz1, H);
             Obst(raiz, -(PUERTA / 2 + lado / 2), L / 2 - T / 2, lado, T, H); Obst(raiz, PUERTA / 2 + lado / 2, L / 2 - T / 2, lado, T, H);
 
             // ladrillo a la vista donde se cayó el revoque, y manchas de humedad al pie
@@ -54,6 +60,7 @@ namespace Argentina1860
                     float pw = 0.35f + Hs(sd++) * 1.3f, ph = 0.3f + Hs(sd++) * 0.8f, u = (Hs(sd++) - 0.5f) * (largo - pw);
                     float y = Hs(sd++) < 0.55f ? ph / 2 + Hs(sd++) * 1.0f : ph / 2 + Hs(sd++) * (H - ph - 0.1f);
                     if (evitarPuerta && Mathf.Abs(u) < PUERTA / 2 + pw / 2 + 0.15f && y < HD + ph / 2) continue;
+                    if (grp == der && Mathf.Abs(u + SERVICIO) < SERV_A / 2 + pw / 2 + 0.12f && y < SERV_H + ph / 2 + 0.1f) continue;
                     string col = Hs(sd++) < 0.5f ? ladri : ladri2;
                     if (ejeZ) Fino(grp, Geo.Caja(pw, ph, 0.03f), col, u, y, off); else Fino(grp, Geo.Caja(0.03f, ph, pw), col, off, y, u);
                 }
@@ -61,6 +68,7 @@ namespace Argentina1860
                 {
                     float pw = 1.5f + Hs(sd++) * 2.2f, ph = 0.35f + Hs(sd++) * 0.4f, u = (Hs(sd++) - 0.5f) * (largo - pw);
                     if (evitarPuerta && Mathf.Abs(u) < PUERTA / 2 + pw / 2) continue;
+                    if (grp == der && Mathf.Abs(u + SERVICIO) < SERV_A / 2 + pw / 2) continue;
                     float o2 = signo * (T / 2 + 0.008f);
                     if (ejeZ) Fino(grp, Geo.Caja(pw, ph, 0.02f), humedad, u, ph / 2, o2); else Fino(grp, Geo.Caja(0.02f, ph, pw), humedad, o2, ph / 2, u);
                 }
@@ -70,14 +78,23 @@ namespace Argentina1860
             // marco y puertas dobles oscuras, abiertas hacia afuera
             foreach (var sx in new[] { -1f, 1f }) Caja(frente, 0.14f, HD, T + 0.1f, puertaM, sx * (PUERTA / 2 + 0.07f), HD / 2, 0);
             Caja(frente, PUERTA + 0.4f, 0.2f, T + 0.12f, puertaM, 0, HD + 0.05f, 0);
+            var hojas = new List<Nodo>();
             foreach (var sx in new[] { -1f, 1f })
             {
                 var piv = frente.Hijo("hoja", v(sx * PUERTA / 2, 0, T / 2));
+                hojas.Add(piv);
                 piv.rot = v(0, sx * 1.3f, 0);
                 Caja(piv, 0.88f, HD - 0.05f, 0.06f, puertaM, -sx * 0.44f, (HD - 0.05f) / 2, 0);
                 foreach (var y in new[] { 0.75f, 1.75f }) Caja(piv, 0.62f, y < 1 ? 0.9f : 0.55f, 0.02f, "#20170f", -sx * 0.44f, y, 0.04f);
                 Fino(piv, Geo.Caja(0.05f, 0.12f, 0.05f), "#b08a3a", -sx * 0.1f, 1.1f, 0.05f);
             }
+            // la puerta de servicio: una hoja de tablas con travesaños
+            foreach (var z in new[] { sz0 - 0.05f, sz1 + 0.05f }) Caja(der, T + 0.08f, SERV_H, 0.1f, puertaM, 0, SERV_H / 2, z);
+            Caja(der, T + 0.08f, 0.14f, SERV_A + 0.2f, puertaM, 0, SERV_H + 0.05f, -SERVICIO);
+            var servicio = der.Hijo("hoja de servicio", v(T / 2 - 0.02f, 0, sz0));
+            servicio.rot = v(0, 1.75f, 0);
+            for (int i = 0; i < 4; i++) Caja(servicio, 0.05f, SERV_H - 0.05f, SERV_A / 4 - 0.012f, i % 2 == 0 ? "#3b2a1c" : "#33241a", 0, (SERV_H - 0.05f) / 2, SERV_A / 8 + i * SERV_A / 4);
+            foreach (var y in new[] { 0.35f, 1.05f, 1.7f }) Caja(servicio, 0.04f, 0.1f, SERV_A - 0.08f, puertaM, 0.04f, y, SERV_A / 2);
             // ventanas con rejas y postigos entornados
             foreach (var vx in new[] { -9f, -5.5f, 5.5f, 9f })
             {
@@ -222,6 +239,7 @@ namespace Argentina1860
             var mapa = new Dictionary<Nodo, Transform>();
             g.Instanciar(raiz, Registrar, mapa);
             foreach (var p in lista) paredes.Add(new Pared { t = mapa[p.n], nx = p.nx, nz = p.nz });
+            HojasFrente = new[] { mapa[hojas[0]], mapa[hojas[1]] }; HojaServicio = mapa[servicio];
             ocultar.Add(mapa[techoG]);
             ocultar.Add(mapa[aleroG]);
 

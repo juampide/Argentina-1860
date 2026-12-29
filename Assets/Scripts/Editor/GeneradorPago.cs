@@ -291,7 +291,7 @@ namespace Argentina1860.Herramientas
                 var marca = ScriptableObject.CreateInstance<RenderObjects>();
                 marca.name = "Silueta marca";
                 marca.settings.Event = RenderPassEvent.AfterRenderingOpaques;
-                marca.settings.filterSettings.LayerMask = 1 << capa;
+                marca.settings.filterSettings.LayerMask = 1 << capa | 1 << AsegurarCapa("Gente");   // los demás tapan al protagonista sin que se le vea la silueta
                 marca.settings.overrideDepthState = true;
                 marca.settings.depthCompareFunction = CompareFunction.LessEqual;
                 marca.settings.enableWrite = false;

@@ -178,7 +178,7 @@ namespace Argentina1860
             else vel *= Mathf.Pow(0.8f, dt * 60);
 
             vy = cc.isGrounded ? -2f : vy - 20f * dt;
-            cc.Move(mov + Vector3.up * vy * dt);
+            if (cc.enabled) cc.Move(mov + Vector3.up * vy * dt);   // sentado a una mesa está apagado
             if (!AnimaOtro)
             {
                 var an = modelo.Anim;
