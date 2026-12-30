@@ -186,22 +186,48 @@ namespace Argentina1860
 
         static readonly Dictionary<Mesh, Mesh> livianas = new Dictionary<Mesh, Mesh>();
 
-        /// La misma malla con solo los gestos que el juego usa (una por modelo, compartida). Sin esto cada cara pesaba hasta 100 MB.
+        static bool Sirve(string forma) => CaraBlender.Usa(forma) || Array.IndexOf(GESTOS_BOCA, forma) >= 0;
+
+        /// ¿Trae expresiones de más? Las mallas con pocas formas y las que tienen gestos propios del juego ("Hablar", como Obregón) quedan como están.
+        static bool TieneDeMas(Mesh m)
+        {
+            if (m.blendShapeCount < 8) return false;
+            bool sobra = false;
+            for (int i = 0; i < m.blendShapeCount; i++)
+            {
+                string n = m.GetBlendShapeName(i);
+                if (n.Substring(n.LastIndexOf('.') + 1) == "Hablar") return false;
+                if (!Sirve(n)) sobra = true;
+            }
+            return sobra;
+        }
+
+        /// Deja en la malla solo los gestos que el juego usa. Lo llama el importador de los modelos: así el resto ni se carga.
+        public static bool SacarFormasSinUso(Mesh m)
+        {
+            if (!TieneDeMas(m)) return false;
+            var quedan = new List<(string n, float peso, Vector3[] dv, Vector3[] dn)>();
+            for (int i = 0; i < m.blendShapeCount; i++)
+            {
+                string n = m.GetBlendShapeName(i);
+                if (!Sirve(n)) continue;
+                var dv = new Vector3[m.vertexCount]; var dn = new Vector3[m.vertexCount];
+                int f = m.GetBlendShapeFrameCount(i) - 1; m.GetBlendShapeFrameVertices(i, f, dv, dn, null);
+                bool mueve = false; foreach (var d in dv) if (d.sqrMagnitude > 1e-10f) { mueve = true; break; }
+                if (mueve) quedan.Add((n, m.GetBlendShapeFrameWeight(i, f), dv, dn));
+            }
+            m.ClearBlendShapes();
+            foreach (var q in quedan) m.AddBlendShapeFrame(q.n, q.peso, q.dv, q.dn, null);
+            return true;
+        }
+
+        /// La malla sin gestos de más. Los modelos ya llegan limpios del importador y se usan directo; si alguno no pasó por ahí, se limpia una copia compartida.
         static Mesh Liviana(Mesh m0)
         {
-            if (m0.blendShapeCount < 8) return m0;
             if (livianas.TryGetValue(m0, out var m) && m != null) return m;
+            if (!TieneDeMas(m0)) return m0;
             m = UnityEngine.Object.Instantiate(m0); m.name = m0.name; m.hideFlags = HideFlags.DontSave;
-            m.ClearBlendShapes();
-            var dv = new Vector3[m0.vertexCount]; var dn = new Vector3[m0.vertexCount];
-            for (int i = 0; i < m0.blendShapeCount; i++)
-            {
-                string n = m0.GetBlendShapeName(i);
-                if (!CaraBlender.Usa(n) && Array.IndexOf(GESTOS_BOCA, n) < 0) continue;
-                int f = m0.GetBlendShapeFrameCount(i) - 1; m0.GetBlendShapeFrameVertices(i, f, dv, dn, null);
-                bool mueve = false; foreach (var d in dv) if (d.sqrMagnitude > 1e-10f) { mueve = true; break; }
-                if (mueve) m.AddBlendShapeFrame(n, m0.GetBlendShapeFrameWeight(i, f), dv, dn, null);
-            }
+            SacarFormasSinUso(m);
             return livianas[m0] = m;
         }
 

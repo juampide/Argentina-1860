@@ -22,6 +22,8 @@ namespace Argentina1860.Tests
                 Assert.AreEqual(51, piel.bones.Length, a.nombre + ": huesos");
                 Assert.IsTrue(piel.sharedMesh.isReadable, a.nombre + ": la malla tiene que ser legible");
                 Assert.Greater(piel.sharedMesh.blendShapeCount, 20, a.nombre + ": gestos de la cara");
+                foreach (var smr in a.modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    Assert.Less(smr.sharedMesh.blendShapeCount, 40, a.nombre + " " + smr.name + ": trae expresiones que el juego no usa (ver ImportarPersonajes)");
             }
         }
 
