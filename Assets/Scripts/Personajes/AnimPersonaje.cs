@@ -230,6 +230,14 @@ namespace Argentina1860
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void OlvidarMallas() { mallasArregladas.Clear(); mallasListas.Clear(); }   // el proyecto no recarga el dominio al dar Play
 
+        /// Borra las mallas guardadas que ya no usa nadie (al cambiar de mundo, ver MemoriaPersonajes).
+        internal static int SoltarMallas(HashSet<Mesh> uso)
+        {
+            int n = MemoriaPersonajes.Soltar(mallasArregladas, uso);
+            mallasListas.RemoveWhere(m => m == null || !uso.Contains(m));
+            return n;
+        }
+
         static void ArreglarPesosDedos(Transform raiz)
         {
             foreach (var smr in raiz.GetComponentsInChildren<SkinnedMeshRenderer>(true))

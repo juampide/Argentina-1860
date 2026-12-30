@@ -186,6 +186,9 @@ namespace Argentina1860
 
         static readonly Dictionary<Mesh, Mesh> livianas = new Dictionary<Mesh, Mesh>();
 
+        /// Borra las mallas guardadas que ya no usa nadie (al cambiar de mundo, ver MemoriaPersonajes).
+        internal static int SoltarMallas(HashSet<Mesh> uso) => MemoriaPersonajes.Soltar(moldeadas, uso) + MemoriaPersonajes.Soltar(livianas, uso);
+
         static bool Sirve(string forma) => CaraBlender.Usa(forma) || Array.IndexOf(GESTOS_BOCA, forma) >= 0;
 
         /// ¿Trae expresiones de más? Las mallas con pocas formas y las que tienen gestos propios del juego ("Hablar", como Obregón) quedan como están.

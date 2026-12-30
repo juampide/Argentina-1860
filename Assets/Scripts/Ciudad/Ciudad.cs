@@ -67,6 +67,12 @@ namespace Argentina1860
             base.OnEnable();
         }
 
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            if (Instancia == this) Instancia = null;   // si no, la ciudad entera seguía en memoria al volver al pago
+        }
+
         protected override void Construir(Transform raiz)
         {
             trozos.Clear();
@@ -104,6 +110,7 @@ namespace Argentina1860
                 if (malla.vertexCount > 0) t.gameObject.AddComponent<MeshCollider>().sharedMesh = malla;
             }
             mon.Instanciar(raiz, Registrar);
+            trozos.Clear();   // ya está todo en las mallas: los datos con que se armaron no hacen falta más
         }
 
         // ---------- paredes, techos y alas de edificio ----------
