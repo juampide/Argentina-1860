@@ -17,22 +17,33 @@ namespace Argentina1860
         string[] nombresClips; AnimationClipPlayable[] playables; float[] pesos, objetivos;
         Transform[] todosHuesos; Vector3[] posReposo, escReposo; Quaternion[] rotReposo;
 
-        void IniciarClips(Transform raiz)
+        // Los clips sin dedos, compartidos por todos los que tienen el mismo esqueleto. Antes cada persona se hacía sus copias: 700 MB en el pago.
+        static readonly Dictionary<string, AnimationClip[]> clipsCompartidos = new Dictionary<string, AnimationClip[]>();
+
+        static AnimationClip[] ClipsPara(Transform raiz)
         {
-            var cargados = Resources.LoadAll<AnimationClip>("Animaciones");
-            if (cargados.Length == 0) return;
-            // Los clips traen los dedos fijos en reposo y pisarían la mano cerrada o relajada que se arma por código: se les quitan esas curvas (en copias, sin tocar los archivos).
             var rutasDedos = RutasDedos(raiz);
+            string clave = string.Join("|", rutasDedos);
+            if (clipsCompartidos.TryGetValue(clave, out var hechos) && System.Array.TrueForAll(hechos, c => c != null)) return hechos;
+            var cargados = Resources.LoadAll<AnimationClip>("Animaciones");
+            // Los clips traen los dedos fijos en reposo y pisarían la mano cerrada o relajada que se arma por código: se les quitan esas curvas (en copias, sin tocar los archivos).
             if (rutasDedos.Count > 0)
             {
                 for (int i = 0; i < cargados.Length; i++)
                 {
-                    var copia = Object.Instantiate(cargados[i]); copia.name = cargados[i].name;
+                    var copia = Object.Instantiate(cargados[i]); copia.name = cargados[i].name; copia.hideFlags = HideFlags.DontSave;
                     foreach (var ruta in rutasDedos)
                         foreach (var prop in PROPS_TRANSFORM) copia.SetCurve(ruta, typeof(Transform), prop, null);
                     cargados[i] = copia;
                 }
             }
+            return clipsCompartidos[clave] = cargados;
+        }
+
+        void IniciarClips(Transform raiz)
+        {
+            var cargados = ClipsPara(raiz);
+            if (cargados.Length == 0) return;
             var animator = raiz.GetComponent<Animator>();
             if (animator == null) animator = raiz.gameObject.AddComponent<Animator>();
             animator.runtimeAnimatorController = null; animator.applyRootMotion = false;

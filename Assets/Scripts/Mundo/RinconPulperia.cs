@@ -34,10 +34,17 @@ namespace Argentina1860
         public TipoMata[] tipos = new TipoMata[0];
         public Mata[] matas = new Mata[0];
 
-        Matrix4x4[][] porTipo;
+        /// Las matas de un cuadro del patio. Solo se dibujan los cuadros que ve la cámara.
+        class Zona { public Bounds caja; public Matrix4x4[][] porTipo; }
+        const float LADO_ZONA = 5f;
+        readonly List<Zona> zonas = new List<Zona>(), aLaVista = new List<Zona>();
+        readonly Plane[] planos = new Plane[6];
+        readonly Matrix4x4[] lote = new Matrix4x4[1023];
         Bounds caja;
 
         void Awake() { BosqueViento.DatosMuestra = arboles; ModelosFauna.CaballoNuevo = caballo; }
+        void OnEnable() { RenderPipelineManager.beginCameraRendering += DibujarMatas; }
+        void OnDisable() { RenderPipelineManager.beginCameraRendering -= DibujarMatas; }
         void OnDestroy() { if (BosqueViento.DatosMuestra == arboles) BosqueViento.DatosMuestra = null; if (ModelosFauna.CaballoNuevo == caballo) ModelosFauna.CaballoNuevo = null; }
 
         IEnumerator Start()
@@ -150,19 +157,31 @@ namespace Argentina1860
 
         void PrepararMatas()
         {
-            var l = new List<Matrix4x4>[tipos.Length];
-            for (int i = 0; i < l.Length; i++) l[i] = new List<Matrix4x4>();
+            zonas.Clear();
             var w = transform.localToWorldMatrix;
+            var cuadros = new Dictionary<Vector2Int, (Zona z, List<Matrix4x4>[] l)>();
             caja = new Bounds(transform.position, Vector3.one * 2);
             foreach (var m in matas)
             {
                 if (m.tipo < 0 || m.tipo >= tipos.Length) continue;
-                l[m.tipo].Add(w * Matrix4x4.TRS(m.pos, Quaternion.Euler(0, m.giro, 0), new Vector3(m.escala, m.escala * m.alto, m.escala)) * tipos[m.tipo].matriz);
-                caja.Encapsulate(transform.TransformPoint(m.pos));
+                var p = transform.TransformPoint(m.pos);
+                var k = new Vector2Int(Mathf.FloorToInt(p.x / LADO_ZONA), Mathf.FloorToInt(p.z / LADO_ZONA));
+                if (!cuadros.TryGetValue(k, out var q))
+                {
+                    q = (new Zona { caja = new Bounds(p, Vector3.zero) }, new List<Matrix4x4>[tipos.Length]);
+                    for (int i = 0; i < tipos.Length; i++) q.l[i] = new List<Matrix4x4>();
+                    cuadros[k] = q; zonas.Add(q.z);
+                }
+                q.l[m.tipo].Add(w * Matrix4x4.TRS(m.pos, Quaternion.Euler(0, m.giro, 0), new Vector3(m.escala, m.escala * m.alto, m.escala)) * tipos[m.tipo].matriz);
+                q.z.caja.Encapsulate(p);
+                caja.Encapsulate(p);
+            }
+            foreach (var q in cuadros.Values)
+            {
+                q.z.caja.Expand(3);   // lo que sobresale una mata de su lugar
+                q.z.porTipo = Array.ConvertAll(q.l, x => x.ToArray());
             }
             caja.Expand(3);
-            porTipo = new Matrix4x4[l.Length][];
-            for (int i = 0; i < l.Length; i++) porTipo[i] = l[i].ToArray();
         }
 
         void Update()
@@ -170,16 +189,37 @@ namespace Argentina1860
             Mojar();
             for (int i = 0; i < llamas.Length; i++)
                 if (llamas[i] != null) llamas[i].intensity = Mathf.Lerp(0.5f, 1.6f, Ambiente.LucesDeNoche) * (0.86f + 0.28f * Mathf.PerlinNoise(Time.time * 3.1f, i * 7.3f));
-            if (porTipo == null) return;
+        }
+
+        void DibujarMatas(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (zonas.Count == 0 || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            GeometryUtility.CalculateFrustumPlanes(cam, planos);
+            aLaVista.Clear();
+            if (GeometryUtility.TestPlanesAABB(planos, caja))
+                foreach (var z in zonas) if (GeometryUtility.TestPlanesAABB(planos, z.caja)) aLaVista.Add(z);
+            if (aLaVista.Count == 0) return;
             for (int i = 0; i < tipos.Length; i++)
             {
                 var t = tipos[i];
-                if (t.malla == null || porTipo[i].Length == 0) continue;
+                if (t.malla == null) continue;
                 for (int s = 0; s < t.malla.subMeshCount && s < t.materiales.Length; s++)
                 {
-                    var rp = new RenderParams(t.materiales[s]) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Object, worldBounds = caja };
-                    for (int d = 0; d < porTipo[i].Length; d += 1023)
-                        Graphics.RenderMeshInstanced(rp, t.malla, s, porTipo[i], Mathf.Min(1023, porTipo[i].Length - d), d);
+                    // las matas no caminan: con el movimiento de la cámara alcanza, y se ahorra dibujarlas una vez más
+                    var rp = new RenderParams(t.materiales[s]) { camera = cam, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, motionVectorMode = MotionVectorGenerationMode.Camera, worldBounds = caja };
+                    int n = 0;
+                    foreach (var z in aLaVista)
+                    {
+                        var arr = z.porTipo[i];
+                        for (int d = 0; d < arr.Length;)
+                        {
+                            int c = Mathf.Min(arr.Length - d, lote.Length - n);
+                            Array.Copy(arr, d, lote, n, c);
+                            n += c; d += c;
+                            if (n == lote.Length) { Graphics.RenderMeshInstanced(rp, t.malla, s, lote, n); n = 0; }
+                        }
+                    }
+                    if (n > 0) Graphics.RenderMeshInstanced(rp, t.malla, s, lote, n);
                 }
             }
         }
